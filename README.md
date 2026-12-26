@@ -1,5 +1,73 @@
-# Flugsimulator
+# A320neo · Flugsimulator
 
-Realistischer Airbus-A320neo-Simulator aus Pilotensicht, für Leute, die noch nie in einem Cockpit sassen. Läuft im Browser.
+Ein Cockpit zum Ausprobieren mit sechs Lektionen, 13 Szenarien und frei geplanten Flügen. Du fliegst von links als Kapitän. Der eingebaute Copilot kann Aufgaben übernehmen.
 
-**Stand:** im Aufbau, noch nicht spielbar. Was fertig ist und was fehlt, steht in [AUFGABEN.md](AUFGABEN.md).
+**Spiel, nicht für echte Navigation oder Pilotenausbildung.** Die Wege, Schalter und Abläufe sind vereinfacht. Die Systeme starten schneller als im echten Flugzeug. Die Bilder zeigen ein erzeugtes Cockpit ohne Personen. Manche Beschriftungen sind nur Teil des Fotos. Einige Übungstasten haben keine Wirkung auf das Flugzeug.
+
+## Öffnen
+
+1. Lade [dist/index.html](dist/index.html) als Datei herunter. Auf GitHub steht dafür oben rechts am Dateirand ein Pfeil nach unten, „Download raw file“. Eine gespeicherte GitHub-Seite funktioniert dafür nicht.
+2. Öffne die heruntergeladene Datei per Doppelklick in einem aktuellen Browser, zum Beispiel Chrome oder Edge. Der Browser muss WebGL 2 unterstützen und darf die Grafikbeschleunigung nutzen. Alle Bilder und Flugplätze sind enthalten. Du brauchst keine Internetverbindung.
+3. Wähle **Erste Lektion starten**. Wenn du noch nie im Cockpit gesessen hast, beginne mit dieser Lektion. Das Flugzeug steht mit angezogener Parkbremse auf der Bahn.
+4. Ziehe mit der Maus an einer freien Stelle des Bildes, um dich umzusehen. Auf dem Handy klappt das mit einem Finger. Bei wenig Platz drehe das Gerät quer. Die untere Knopfleiste lässt sich seitlich verschieben. Manche Handy-Dateibetrachter können keine Spiele starten. Öffne die Datei dann direkt in einem geeigneten Browser.
+
+Über **Einstellungen** kannst du Ton, Vorlesen, vereinfachte Maße, Steuerhilfen und Bildqualität ändern. Wenn das Bild ruckelt, wähle „Niedrig“. Für Ansagen nutzt das Spiel eine auf dem Gerät vorhandene deutsche Stimme. Fehlt sie, lies den Text im Cockpit.
+
+## Dein erster Flug im Spiel
+
+- **Zeig mir** dreht den Blick zum gesuchten Schalter. Ein gelber Pfeil markiert ihn. **Copilot, mach das** übernimmt ausgewählte Schritte. Die Anleitung bleibt stehen, bis der Schritt erledigt ist. Über **Bisherige Schritte** kannst du zurücklesen.
+- **Captain** bringt dich zur Sicht auf die Bahn zurück. **Cockpit** zeigt die Mitte. Über **Anzeigen**, **Autopilot**, **Rechner**, **Decke** und **Konsole** kommst du direkt zu den Instrumenten. Vergrößere mit dem Mausrad oder zwei Fingern. Über einem Drehknopf verstellt das Rad den Wert.
+- **Anzeigen** zeigen Fluglage und Karte. Blau ist der Himmel, Braun der Boden. Links steht das Tempo in Knoten, rechts die Höhe in Fuß über dem Meer. Bei Stillstand kann der Fahrtmesser wegen des Windes etwas anzeigen. Die Karte zeigt die Route grün. NM bedeutet Seemeilen. Eine Seemeile entspricht 1,852 km.
+- **Stick** blendet den Steuerkreis links ein oder aus. Ziehe den Punkt nach unten, um die Nase anzuheben. Die Seite bestimmt die Kurvenrichtung. Der Balken daneben steuert den Schub. **Tasten** blendet die zusätzlichen Knöpfe rechts ein oder aus.
+- **Start und Landung** lernst du in Lektion 3 und 4. In Lektion 5 lernst du, wie der Autopilot den Flugweg hält. In Lektion 6 fliegst du die ganze Strecke von München nach Salzburg. Das grüne Tor ist eine Zielhilfe für den Anflug. Nach dem Aufsetzen bis zum Stillstand bremsen.
+- **AP 1** schaltet den Autopiloten ein oder aus. **SPD** steht für Tempo, **HDG** für Kurs, **ALT** für Höhe und **V/S** für die Höhenänderung pro Minute. Auf einen dieser Knöpfe links klicken heißt drücken, rechts klicken heißt ziehen. Beim Drücken folgt das Flugzeug dem Flugplan, beim Ziehen dem gewählten Wert. Am Touchscreen den Knopf antippen und die Bedienleiste nutzen. **CL** ist die Schubstellung für den Steigflug.
+- **Pause** hält den Flug an. Beim Wechsel in einen anderen Tab pausiert das Spiel ebenfalls. **30 s zurück** setzt auch die Aufgabe und Pannen zurück. Am Anfang geht es nur so weit zurück, wie du bereits geflogen bist. Einstellungen und abgeschlossene Aufgaben bleiben im Browser gespeichert, soweit der Browser lokalen Speicher erlaubt. Einen laufenden Flug kannst du nach Schließen der Datei nicht fortsetzen.
+
+## Freier Flug und Szenarien
+
+Wähle zwei verschiedene Orte aus München (EDDM), Salzburg (LOWS), Innsbruck (LOWI), Zürich (LSZH) und Friedrichshafen (EDNY). Im freien Flug sind die Triebwerke bereits an. Der Copilot kann Klappen, Fahrwerk und die Höhenwahl bedienen. Wählst du „Alles selbst bedienen“, übernimmst du auch diese Aufgaben. Das ist ein Einzelspiel mit einem vom Rechner gesteuerten Copiloten.
+
+Bei **München → Zürich** kannst du die erfundene **Alpenrunde** wählen. Sie führt über rund 1.120 km und dauert bei 1× etwa anderthalb Stunden. Die Zeit hängt von Wetter, Steuerung und Rechner ab. Mit 1×, 2×, 4× und 8× stellst du die Geschwindigkeit des Spiels um. Die Szenarien sind kürzere Übungen. „Frei fliegen zwischen den Bergen“ hat kein festes Ende. Über Pause kommst du zurück ins Menü.
+
+## Tasten
+
+| Taste | Wirkung |
+| --- | --- |
+| ↓ / ↑ | Nase anheben / senken |
+| ← / → | Links / rechts neigen |
+| Umschalt + Pfeil | Stärker steuern |
+| Q / E | Linkes / rechtes Pedal |
+| W / S | Mehr / weniger Schub |
+| R halten | Umkehrschub am Boden |
+| B oder Leertaste halten | Bremsen |
+| P | Parkbremse |
+| G | Fahrwerk |
+| F / Umschalt + F | Klappen eine Stufe ausfahren / einfahren |
+| A | Autopilot |
+| X | Scheibenwischer |
+| M | Mit der Maus steuern oder wieder umsehen |
+| 1 / 2 / 3 | Pilotensicht / Mitte / Anzeigen |
+| 4 / 5 / 6 / 7 | Autopilot / Rechner / Decke / Konsole |
+| + / − | Zeit schneller / langsamer |
+| Esc | Pause / zurück |
+
+## Bilder und Daten
+
+- Cockpitbilder aus dem Projekt, mit Higgsfield (Nano Banana 3) erzeugt und für die Simulation bearbeitet. Es sind keine echten Aufnahmen. Das Startbild stammt aus dem laufenden Simulator.
+- Gelände aus Terrain Tiles von Mapzen und AWS.
+- Luftbilder aus Sentinel-2 cloudless 2016 von [EOX](https://s2maps.eu/) (CC BY 4.0, „contains modified Copernicus Sentinel data 2016“), [basemap.at](https://basemap.at/) (CC BY 4.0), swisstopo SWISSIMAGE, Bayerische Vermessungsverwaltung DOP20 (CC BY 4.0) und LGL Baden-Württemberg DOP20 (dl-de/by-2-0). Für das Spiel zugeschnitten und verkleinert.
+- Flughafendaten von OurAirports (gemeinfrei) und © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright) (ODbL).
+- Nachtlichter von NASA Black Marble (gemeinfrei).
+- Lizenztexte für [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) und [Datenlizenz Deutschland – Namensnennung 2.0](https://www.govdata.de/dl-de/by-2-0).
+- Geräusche entstehen im Browser. Es werden keine Stimmen oder Musikdateien heruntergeladen.
+
+## Für die Weiterentwicklung
+
+Mit einer aktuellen Node.js-Version im Projektordner ausführen.
+
+- `npm ci` lädt die benötigten Pakete.
+- `npm run dev` startet die lokale Entwicklung.
+- `npm test` prüft Flugverhalten, Flugzeugsysteme und Rücksprung.
+- `node tools/fluege.mjs` prüft alle Aufgaben mit berechneten Eingaben. Das offene Szenario läuft für zehn simulierte Minuten. Ein einzelner Test lässt sich etwa mit `node tools/fluege.mjs s8` starten.
+- `node tools/platzrunde.mjs` fliegt eine Runde ohne Autopilot mit berechneten Steuerbewegungen. `node tools/alpenrunde.mjs` prüft die lange Strecke.
+- `npm run build` erzeugt die einzelne Datei `dist/index.html`. Die Originalbilder im Unterordner werden nicht eingepackt.
