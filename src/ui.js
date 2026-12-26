@@ -48,8 +48,8 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   }
  }
  function dialog(html,label='Zurück',fn){
-  const s=$('status');if(g)g.paused=true
-  s.innerHTML=html;button('status','close',label,()=>{s.close();if(g)g.paused=false;fn?.()}).className='primary'
+  const s=$('status');if(g){g.paused=true;out.mute(true)}
+  s.innerHTML=html;button('status','close',label,()=>{s.close();if(g){g.paused=false;out.mute(false)};fn?.()}).className='primary'
   s.showModal()
  }
  function intro(l){

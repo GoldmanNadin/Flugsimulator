@@ -6,6 +6,7 @@ import {buildDisplays} from './displays.js'
 import {buildInput} from './steuerung.js'
 import {qrot,qmul,clamp} from './math.js'
 import {game,dt} from './spiel.js'
+import {audio} from './ansagen.js'
 import {buildUI} from './ui.js'
 
 const $=id=>document.getElementById(id)
@@ -26,7 +27,7 @@ function progress(n,label){
 }
 async function start(task){
  if(loading)return
- loading=true;flight.hidden=true;menu.hidden=true;g=null
+ sounds.enable();loading=true;flight.hidden=true;menu.hidden=true;g=null
  try{
   progress(3,'Landschaft laden')
   await new Promise(resolve=>setTimeout(resolve,80))
@@ -41,7 +42,7 @@ async function start(task){
   if(!F)F=await buildFoto(R,P,A,S,D,v=>progress(45+v*53,'Cockpit laden'))
   else F.bind(P,A,S,D)
   K=next.K=connect(F,P,A,S,D,C)
-  K.onUse=next.use;K.go=F.go
+  next.ton=sounds.fx;K.onUse=(id,how)=>{next.use(id);sounds.fx(how==='turn'?'knob':['gear','flaps','thrust'].includes(id)?'lever':'click')};K.go=F.go
   Object.defineProperty(K,'look',{get:()=>({pitch:F.view==='vorn'?-.2:1,yaw:0})})
   resize();F.go('vorn');g=next;acc=0;I.keys.clear()
   ui?.begin(g,K,F);draw(.05);status.close();flight.hidden=false
@@ -50,19 +51,19 @@ async function start(task){
   status.querySelector('p').textContent=e.message;status.querySelector('button').onclick=home
  }finally{loading=false}
 }
-function home(){g=null;menu.hidden=false;flight.hidden=true;status.close();ui?.menu()}
+function home(){sounds.pause(true);g=null;menu.hidden=false;flight.hidden=true;status.close();ui?.menu()}
 function pause(){
  if(!g||g.result||loading)return
- g.paused=!g.paused;I.keys.clear()
+ g.paused=!g.paused;sounds.pause(g.paused);I.keys.clear()
  if(!g.paused){status.close();return}
  status.innerHTML='<h2>Pause</h2><button id="resume">Weiterfliegen</button><button id="rewind">30 s zurück</button><button id="end">Zum Menü</button>'
  status.showModal()
  $('resume').onclick=pause;$('rewind').onclick=rewind;$('end').onclick=home
 }
-function rewind(){if(g){g.rewind();status.close();I.keys.clear();acc=0}}
+function rewind(){if(g){g.rewind();sounds.pause(false);status.close();I.keys.clear();acc=0}}
 function speed(dir=1){if(g)g.rate=dir>0?(g.rate===8?1:g.rate*2):Math.max(1,g.rate/2)}
 function finish(){
- const r=g.result
+ sounds.pause(true);const r=g.result
  if(r.pass)try{localStorage.setItem('flug.'+g.task.id,'1')}catch{}
  status.innerHTML='<h2>'+r.title+'</h2><p>'+r.reason+'</p>'+
  (r.score==null?'':'<p>Landung · '+r.score+'/100</p><p>Sinken '+Math.round(-r.vs)+' Fuß/min · '+Math.round(r.ias)+' Knoten</p><p>'+Math.round(Math.abs(r.right))+' m von der Mitte · '+Math.round(r.along)+' m nach Bahnbeginn</p>')+
@@ -83,8 +84,11 @@ function frame(now){
  if(!g||g.paused||loading)return
  acc+=delta*g.rate
  while(acc>=dt&&!g.result){g.tick((P,d)=>I.update(P,d,true));acc-=dt}
- draw(delta);ui?.update(g,delta)
+ draw(delta);sounds.update(g,delta);ui?.update(g,delta)
  if(g.result)finish()
 }
 requestAnimationFrame(frame)
 ui=buildUI({I,start,pause,rewind,speed,airports:assets.airports,resize})
+
+const sounds=audio(ui.cfg)
+ui.audio=sounds.enable;ui.mute=sounds.pause
