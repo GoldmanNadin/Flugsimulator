@@ -21,7 +21,7 @@ for(let i=0;i<370;i++){P.step(1/60);A.update(1/60);S.update(1/60)}
 const F=await buildFoto(R,P,A,S,D);const K=connect(F,P,A,S,D,C);F.resize(innerWidth/innerHeight);F.go('vorn')
 R.domElement.onclick=e=>{const c=K.pick({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight});if(c){if(c.screen)K.show(c.id);else K.act(c.id,c.push?"push":"click");draw()}}
 function draw(){
- const l=F.head,eye=qrot(P.q,-.53,1.45,-13.9);W.update(.2,P.pos.map((v,i)=>v+eye[i]),qmul(P.q,l.toArray()),F.camera.fov,P.vel);W.render(new T.Matrix4().makeRotationFromQuaternion(l));F.render(.2)
+ const l=F.head,eye=qrot(P.q,-.53,1.45,-13.9);W.update(.2,P.pos.map((v,i)=>v+eye[i]),qmul(P.q,l.toArray()),F.camera.fov,P.vel);W.render(new T.Matrix4().makeRotationFromQuaternion(l));F.light(W.sun.y);F.render(.2)
 }
 draw();Object.assign(window,{K,F,P,S,A,C,D,W,draw,R,ready:true})
 </script>

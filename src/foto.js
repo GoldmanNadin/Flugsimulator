@@ -72,6 +72,12 @@ export async function buildFoto(renderer,P,A,S,D,progress=()=>{}){
   return [page.cx-page.f*ray.x/ray.z,page.cy+page.f*ray.y/ray.z]
  }
  F.screen=(a,b)=>new T.Vector3((a-page.cx)/page.f,(page.cy-b)/page.f,-1).project(camera)
+ F.light=sun=>{
+  const day=clamp(sun*3,0,1),night=clamp(-sun*8,0,1)*(S.sw.dome&&S.elec.dc?.38:1)
+  const c=page.mat.color
+  c.setRGB(1+.32*day-.92*night,1+.39*day-.89*night,1+.52*day-.80*night)
+  F.filter='brightness('+Math.round(100+day*16-night*61)+'%)'
+ }
  F.render=(dt)=>{
   F.refresh?.(dt)
   const clear=renderer.autoClear;renderer.autoClear=false;renderer.render(page.scene,camera);renderer.autoClear=clear;F.overlay?.()
@@ -143,7 +149,7 @@ function screens(F,P,A,S,D){
  }
 }
 
-import {controls} from './bedienung.js'
+import {controls} from './cockpit.js'
 export function connect(F,P,A,S,D,C){
  const K=controls(P,A,S,D,C),ctx=document.createElement('canvas')
  ctx.style.cssText='position:fixed;inset:0;pointer-events:none;width:100%;height:100%'
@@ -209,7 +215,7 @@ export function connect(F,P,A,S,D,C){
    at(x,y)
    const r=Math.min(b,h)/2
    if(c.angle||c.flip||id==='stick'){
-    g.save();g.beginPath();g.ellipse(0,0,b*.5,h*.5,0,0,7);g.clip()
+    g.save();g.filter=F.filter||'none';g.beginPath();g.ellipse(0,0,b*.5,h*.5,0,0,7);g.clip()
     if(c.angle)g.rotate(-c.angle())
     if(c.flip){const f=c.flip();if(f===1)g.scale(1,-1);if(f===.5)g.scale(1,.6)}
     if(id==='stick')g.translate(P.stick.x*28,P.stick.y*30)
@@ -225,7 +231,7 @@ export function connect(F,P,A,S,D,C){
   }
   for(const [key,[x,y,b,h]] of Object.entries(spec.hebel||{})){
    const id=key.split('.')[0],[dx,dy]=moves[id]()
-   at(x+dx+b/2,y+dy+h/2);g.drawImage(F.images[id],-b/2,-h/2,b,h)
+   at(x+dx+b/2,y+dy+h/2);g.save();g.filter=F.filter||'none';g.drawImage(F.images[id],-b/2,-h/2,b,h);g.restore()
   }
  }
  return K
