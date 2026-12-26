@@ -1,6 +1,6 @@
 <link rel="icon" href="data:,"><style>body{margin:0}canvas{display:block}</style><script type=module>
 import * as T from 'three'
-import {buildFoto} from './src/foto.js'
+import {buildFoto,connect} from './src/foto.js'
 import * as assets from './src/assets.js'
 import {buildWorld,sunVector} from './src/world.js'
 import {buildPlane} from './src/plane.js'
@@ -18,9 +18,10 @@ const r=runway(assets.airports.find(a=>a.id==='EDDM'),'26L')
 W.setQuality('niedrig');W.resize(innerWidth,innerHeight);await W.load('EDDM');W.setWeather({vis:50000,clouds:[]});W.sun.copy(sunVector(170,7))
 P.place({x:r.x,z:r.z,alt:null,hdg:r.brg,gear:1,flaps:1});A.setRoute(buildRoute({from:r,to:r}));S.reset(false)
 for(let i=0;i<370;i++){P.step(1/60);A.update(1/60);S.update(1/60)}
-const F=await buildFoto(R,P,A,S,D);F.resize(innerWidth/innerHeight);F.go('vorn')
+const F=await buildFoto(R,P,A,S,D);const K=connect(F,P,A,S,D,C);F.resize(innerWidth/innerHeight);F.go('vorn')
+R.domElement.onclick=e=>{const c=K.pick({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight});if(c){if(c.screen)K.show(c.id);else K.act(c.id,c.push?"push":"click");draw()}}
 function draw(){
  const l=F.head,eye=qrot(P.q,-.53,1.45,-13.9);W.update(.2,P.pos.map((v,i)=>v+eye[i]),qmul(P.q,l.toArray()),F.camera.fov,P.vel);W.render(new T.Matrix4().makeRotationFromQuaternion(l));F.render(.2)
 }
-draw();Object.assign(window,{F,P,S,A,C,D,W,draw,R,ready:true})
+draw();Object.assign(window,{K,F,P,S,A,C,D,W,draw,R,ready:true})
 </script>

@@ -60,12 +60,6 @@ export async function buildFoto(renderer,P,A,S,D,progress=()=>{}){
   head.setFromEuler(new T.Euler(page.spec.kamera?.neigung||0,(view==='links'?80:view==='rechts'?-80:0)*RAD,0,'YXZ')).multiply(rot)
  }
  F.go=(id,focus)=>{
-  if(view&&renderer.domElement.isConnected&&view!==id){
-   const old=document.createElement('canvas'),source=renderer.domElement
-   old.width=source.width;old.height=source.height;old.getContext('2d').drawImage(source,0,0)
-   old.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none'
-   source.after(old);old.animate([{opacity:1},{opacity:0}],{duration:220}).onfinish=()=>old.remove()
-  }
   const [n,X,Y,z]=presets[id]||presets.vorn;page=pages[n];view=id
   page.plate.scale.x=id==='rechts'?-1:1
   pose(...(focus||[X,Y,z]),true)
@@ -80,7 +74,7 @@ export async function buildFoto(renderer,P,A,S,D,progress=()=>{}){
  F.screen=(a,b)=>new T.Vector3((a-page.cx)/page.f,(page.cy-b)/page.f,-1).project(camera)
  F.render=(dt)=>{
   F.refresh?.(dt)
-  const clear=renderer.autoClear;renderer.autoClear=false;renderer.render(page.scene,camera);renderer.autoClear=clear
+  const clear=renderer.autoClear;renderer.autoClear=false;renderer.render(page.scene,camera);renderer.autoClear=clear;F.overlay?.()
  }
  screens(F,P,A,S,D);F.go('vorn');return F
 }
@@ -147,4 +141,92 @@ function screens(F,P,A,S,D){
    textures[name].needsUpdate=true
   }
  }
+}
+
+import {controls} from './bedienung.js'
+export function connect(F,P,A,S,D,C){
+ const K=controls(P,A,S,D,C),ctx=document.createElement('canvas')
+ ctx.style.cssText='position:fixed;inset:0;pointer-events:none;width:100%;height:100%'
+ document.body.append(ctx)
+ const g=ctx.getContext('2d')
+ function place({zone,x,y}){
+  if(zone==='a')return {x,y,k:1}
+  const p=F.pages[zone==='c'?'c':'d'],cam=p.spec.kamera
+  const [w,h,Y,Z,u,v]=zone==='c'?[560,760,.523,-.15,Math.sin(.19),Math.cos(.19)]:
+   zone==='mc'?[456,262,-.775,-.555,.42,-1]:[456,950,-.838,.02,.03,-1]
+  const dy=(h/2-y)/1000/Math.hypot(u,v)
+  const vec=new T.Vector3((x-w/2)/1000,Y+u*dy-cam.y,Z+v*dy-cam.z).applyAxisAngle(new T.Vector3(1,0,0),-cam.neigung)
+  const k=-p.f/vec.z
+  return {x:p.cx+k*vec.x,y:p.cy-k*vec.y,k:k/1000}
+ }
+ for(const x of [78,378])F.addDisplay(F.pages.d,x===78?'mcdu':'mcdu2',[[-47,-43],[47,-43],[47,43],[-47,43]].map(([u,v])=>{
+  const q=place({zone:'mc',x:x+u,y:52+v});return [q.x,q.y]
+ }))
+ for(const c of K.ctl.values()){
+  const page=F.pages[c.zone==='mc'?'d':c.zone],box=page.spec.bedienteile?.[c.id]
+  if(box){
+   const [x,y,a,b]=box;Object.assign(c,{x:(x+a)/2,y:(y+b)/2,w:a-x,h:b-y})
+  }else if(c.zone==='a'&&c.id!=='stick')continue
+  else {Object.assign(c,place(c));c.w*=c.k;c.h*=c.k}
+  page.items.push(c);c.page=page.n
+ }
+ for(const c of K.labels)Object.assign(c,place(c))
+ K.find=id=>K.ctl.get(id)||Object.values(F.pages).flatMap(p=>p.items).find(c=>c.id===id)
+ K.show=id=>{
+  const c=K.find(id);if(!c)return
+  const n=c.page||Object.values(F.pages).find(p=>p.items.includes(c)).n
+  F.go(({a:'instrumente',c:'decke',d:'konsole',b:'mitte'})[n],[c.x,c.y,c.screen?15:c.w>200?24:12])
+ }
+ K.pick=pos=>{
+  if(!pos)return
+  const [x,y]=F.local(pos)
+  return F.current.items.filter(c=>Math.abs(x-c.x)<c.w*.54&&Math.abs(y-c.y)<c.h*.54).sort((a,b)=>a.w*a.h-b.w*b.h)[0]
+ }
+ const colors={w:'#fff4da',g:'#56ff9b',r:'#ff4d35',b:'#71eaff',a:'#ffb048'}
+ const ink=(t,x,y,size,color=colors.a,align='center')=>{
+  if(!t)return
+  g.fillStyle=g.shadowColor=color;g.shadowBlur=2;g.font='600 '+size+'px Arial';g.textAlign=align;g.textBaseline='middle'
+  g.fillText(t,x,y);g.shadowBlur=0
+ }
+ const moves={rad:()=>[0,P.gearLever?0:-95],schub:()=>[0,-P.lever[0]*(P.lever[0]<0?100:440)],klappe:()=>[0,90*P.flapLever],bremse:()=>[0,365*P.brakeLever]}
+ F.overlay=()=>{
+  const W=innerWidth,H=innerHeight,{n,spec,w,items}=F.current,img=F.images[n]
+  const res=Math.min(2,devicePixelRatio)
+  if(ctx.width!==Math.round(W*res)||ctx.height!==Math.round(H*res)){ctx.width=Math.round(W*res);ctx.height=Math.round(H*res)}
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,ctx.width,ctx.height)
+  function at(x,y){
+   const a=F.screen(x,y),b=F.screen(x+1,y),c=F.screen(x,y+1),u=ctx.width/2,v=ctx.height/2
+   g.setTransform((b.x-a.x)*u,(a.y-b.y)*v,(c.x-a.x)*u,(a.y-c.y)*v,(a.x+1)*u,(1-a.y)*v)
+  }
+  for(const l of K.labels)if((l.zone==='mc'?'d':l.zone)===n&&l.t){
+   const a=F.screen(l.x,l.y);if(Math.abs(a.x)>1.1||Math.abs(a.y)>1.1)continue
+   at(l.x,l.y);const t=typeof l.t==='function'?l.t():l.t
+   t.split('\n').forEach((s,i)=>ink(s,0,i*l.size*l.k,l.size*l.k,colors.a,l.align))
+  }
+  for(const c of items){
+   if(c.screen)continue
+   const {x,y,w:b,h,id}=c
+   at(x,y)
+   const r=Math.min(b,h)/2
+   if(c.angle||c.flip||id==='stick'){
+    g.save();g.beginPath();g.ellipse(0,0,b*.5,h*.5,0,0,7);g.clip()
+    if(c.angle)g.rotate(-c.angle())
+    if(c.flip){const f=c.flip();if(f===1)g.scale(1,-1);if(f===.5)g.scale(1,.6)}
+    if(id==='stick')g.translate(P.stick.x*28,P.stick.y*30)
+    const k=img.width/w
+    g.drawImage(img,(x-b/2)*k,(y-h/2)*k,b*k,h*k,-b/2,-h/2,b,h);g.restore()
+   }
+   if(c.used!=null&&P.time-c.used<.25&&P.time>=c.used){g.fillStyle='#ffbc5344';g.fillRect(-b/2,-h/2,b,h)}
+   if(S.elec.dc||/^bat|ext/.test(id))c.st?.()?.forEach((v,i)=>{if(v&&!(n==="a"&&v[1]==="w"))ink(v[0],0,(i-.5)*h*.4,Math.min(h*.39,b*1.4/v[0].length),colors[v[1]])})
+   if(id==='splArm'&&P.spoilArmed)ink('ARMED',0,0,12,colors.g)
+  }
+  if(S.elec.dc)for(const [x,y,u,v] of Object.values(spec.lampen||{})){
+   at((x+u)/2,(y+v)/2);if(P.gear>.99)ink('▼',0,0,29,colors.g);else if(P.gear>0)ink('UNLK',0,0,15,colors.r)
+  }
+  for(const [key,[x,y,b,h]] of Object.entries(spec.hebel||{})){
+   const id=key.split('.')[0],[dx,dy]=moves[id]()
+   at(x+dx+b/2,y+dy+h/2);g.drawImage(F.images[id],-b/2,-h/2,b,h)
+  }
+ }
+ return K
 }
