@@ -1,8 +1,18 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:,"><title>A320neo · Flugschule</title>
-<style>body{margin:0;background:#091322;color:white;font:16px system-ui}canvas{display:block}main,dialog{position:fixed;inset:0;z-index:3;padding:30px;background:#0b192c;color:white;border:0}button{padding:10px;cursor:pointer}nav{position:fixed;bottom:0;z-index:2}</style>
-</head><body><main id="menu"><h1>A320neo</h1><button id="start">Ins Cockpit</button></main>
-<dialog id="status"></dialog><div id="flight" hidden><nav><button id="pause">Pause</button><button id="rate">1×</button><button id="back">30 s zurück</button></nav>
-<div id="pad"><div id="dot"></div></div><div id="thr"></div></div>
+<link rel="stylesheet" href="/src/stil.css"></head><body>
+<main id="menu">
+<header><strong><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor"><path d="M15 4Q16 0 17 4L18 12 30 19V22L18 18 17 26 21 29V31L16 30 11 31V29L15 26 14 18 2 22V19L14 12Z"/></svg> A320<span>neo</span></strong>
+<div id="tabs"></div></header>
+<section id="content"></section>
+<footer>Airbus A320neo · Simulation zum Spielen · Nicht für echte Navigation</footer></main>
+<dialog id="status"></dialog>
+<div id="flight" hidden>
+<article id="guide"><button id="fold" aria-label="Anleitung einklappen">−</button><small id="count"></small><h3 id="title"></h3>
+<div id="detail"><div id="instruction"></div><p id="hint"></p><button id="show">Zeig mir</button><button id="help">Copilot, mach das</button></div></article>
+<aside id="metrics"></aside><div id="pointer"></div><div id="tip" hidden></div>
+<div id="message"></div><div id="aim" hidden></div>
+<div id="pad"><div id="dot"></div></div><div id="thr"><i></i></div>
+<div id="actions"></div><nav id="bar"></nav></div>
 <script type="module" src="/src/main.js"></script></body></html>

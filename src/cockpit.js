@@ -26,7 +26,7 @@ export function controls(P,A,S,D,C){
 
  {const T=panel('a'),f=A.fcu,step=(v,d,n)=>(Math.round(v/n)+d)*n;
  add('stick',T.at(1150,2650),[330,440],{})
- korry(T,0,0,'terr','TERR',()=>[null,D.nd.terrain?['ON','g']:null],()=>D.nd.terrain=!D.nd.terrain)
+ korry(T,0,0,'terr','TERR',()=>[null,D.nd.terr?['ON','g']:null],()=>D.nd.terr=!D.nd.terr)
 
     T.zone(3, 70, 129, 46, 'AUTO BRK'); for (const [n, x, l] of [[1, 27, 'LO'], [2, 67, 'MED'], [3, 107, 'MAX']]) korry(T, x, 97, 'ab' + n, l, () => [P.autobrake === n && P.autoBraking ? ['DECEL', 'g'] : null, P.autobrake === n ? ['ON', 'b'] : null], () => { P.autobrake = P.autobrake === n ? 0 : n; }, { ly: -11.5 });
 add('gear', T.at(67, 217, 0.04), [62, 170, 90], { click: () => { if (!P.onGround) P.gearLever = P.gearLever ? 0 : 1; else A.note = { t: 'Am Boden ist der Fahrwerkshebel gesperrt', at: P.time }; }, turn: (d) => { if (!P.onGround) P.gearLever = d > 0 ? 0 : 1; } });

@@ -6,7 +6,7 @@ import {buildDisplays} from './displays.js'
 import {buildInput} from './steuerung.js'
 import {qrot,qmul,clamp} from './math.js'
 import {game,dt} from './spiel.js'
-import {LESSONS} from './schule.js'
+import {buildUI} from './ui.js'
 
 const $=id=>document.getElementById(id)
 const status=$('status'),menu=$('menu'),flight=$('flight')
@@ -33,7 +33,7 @@ async function start(task){
   land??=await assets.loadLand()
   progress(18,'Himmel und Gelände aufbauen')
   W??=await buildWorld(R,{bytes:assets.bytes,land},assets.airports)
-  W.setQuality('mittel')
+  W.setQuality(ui.cfg.quality==='auto'?'mittel':ui.cfg.quality)
   const next=game(task,assets.airports,land.ground,W),{P,A,S,C,env}=next
   progress(38,'Flughafen laden')
   await W.load((next.from||next.to||{ap:'EDDM'}).ap);W.setWeather(env.weather)
@@ -56,6 +56,7 @@ function pause(){
  g.paused=!g.paused;I.keys.clear()
  if(!g.paused){status.close();return}
  status.innerHTML='<h2>Pause</h2><button id="resume">Weiterfliegen</button><button id="rewind">30 s zurück</button><button id="end">Zum Menü</button>'
+ status.showModal()
  $('resume').onclick=pause;$('rewind').onclick=rewind;$('end').onclick=home
 }
 function rewind(){if(g){g.rewind();status.close();I.keys.clear();acc=0}}
@@ -68,7 +69,7 @@ function finish(){
  '<button id="end">Zum Menü</button><button id="again">Neu starten</button><button id="rewind">30 s zurück</button>'
  $('end').onclick=home;$('again').onclick=()=>start(g.task);$('rewind').onclick=rewind;status.showModal()
 }
-status.oncancel=e=>{e.preventDefault();if(!loading&&g?.paused)pause()}
+status.oncancel=e=>{e.preventDefault();if(!loading){if(g?.paused)pause();else status.close()}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&g&&!g.paused)pause()})
 function draw(delta){
  const {P,task,env}=g,l=F.head,eye=qrot(P.q,-.53,1.45,-13.9)
@@ -86,9 +87,4 @@ function frame(now){
  if(g.result)finish()
 }
 requestAnimationFrame(frame)
-$('start').onclick=()=>start(LESSONS[0])
-$('pause').onclick=pause;$('rate').onclick=()=>{speed();$('rate').textContent=g.rate+'×'};$('back').onclick=rewind
-I.on.look=(x,y)=>F?.pan(x,y)
-I.on.wheel=d=>F?.zoom(-d*2)
-I.on.click=(p,d)=>{const c=K?.pick(p);if(c)K.act(c.id,'click',d)}
-I.on.push=d=>{if(g)g.P.lever.fill(clamp(g.P.lever[0]+d,0,1))}
+ui=buildUI({I,start,pause,rewind,speed,airports:assets.airports,resize})
