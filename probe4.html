@@ -17,7 +17,7 @@ const P=buildPlane(env),A=buildAuto(P,env),S=buildSystems(P,A,env),C=buildCopilo
 const r=runway(assets.airports.find(a=>a.id==='EDDM'),'26L')
 W.setQuality('niedrig');W.resize(innerWidth,innerHeight);await W.load('EDDM');W.setWeather({vis:50000,clouds:[]});W.sun.copy(sunVector(170,7))
 P.place({x:r.x,z:r.z,alt:null,hdg:r.brg,gear:1,flaps:1});A.setRoute(buildRoute({from:r,to:r}));S.reset(false)
-for(let i=0;i<60;i++){P.step(1/60);A.update(1/60);S.update(1/60)}
+for(let i=0;i<370;i++){P.step(1/60);A.update(1/60);S.update(1/60)}
 const F=await buildFoto(R,P,A,S,D);F.resize(innerWidth/innerHeight);F.go('vorn')
 function draw(){
  const l=F.head,eye=qrot(P.q,-.53,1.45,-13.9);W.update(.2,P.pos.map((v,i)=>v+eye[i]),qmul(P.q,l.toArray()),F.camera.fov,P.vel);W.render(new T.Matrix4().makeRotationFromQuaternion(l));F.render(.2)

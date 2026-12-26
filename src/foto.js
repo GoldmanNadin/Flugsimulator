@@ -82,5 +82,69 @@ export async function buildFoto(renderer,P,A,S,D,progress=()=>{}){
   F.refresh?.(dt)
   const clear=renderer.autoClear;renderer.autoClear=false;renderer.render(page.scene,camera);renderer.autoClear=clear
  }
- F.go('vorn');return F
+ screens(F,P,A,S,D);F.go('vorn');return F
+}
+
+// Bildschirme werden getrennt vom Hintergrund aktualisiert.
+function surface(page,points,map,additive=true,order=2){
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(points.flatMap(([x,y])=>[x,y,0]),3))
+ geo.setAttribute('uv',new T.Float32BufferAttribute([0,1,1,1,1,0,0,0],2))
+ geo.setIndex([0,1,2,0,2,3])
+ const material=new T.MeshBasicMaterial({map,transparent:true,side:T.DoubleSide,toneMapped:false,
+  blending:additive?T.AdditiveBlending:T.NormalBlending,depthWrite:false,depthTest:false})
+ const mesh=new T.Mesh(geo,material);mesh.renderOrder=order;page.group.add(mesh);return mesh
+}
+function screens(F,P,A,S,D){
+ const textures={},shows=[],aux={}
+ const fields={qnhFenster:[224,92],fcuLinks:[512,76],fcuRechts:[512,76],uhrOben:[192,62],uhrMitte:[224,62],uhrUnten:[192,62]}
+ for(const [id,[width,height]] of Object.entries(fields))aux[id]=Object.assign(document.createElement('canvas'),{width,height})
+ for(const [id,cv] of Object.entries({...D.canvas,...aux})){
+  const tex=textures[id]=new T.CanvasTexture(cv)
+  tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
+ }
+ F.addDisplay=(page,id,points)=>{
+  const name=id.replace(/2$/,''),tex=textures[name]
+  if(!tex)return
+  const [a,b,,d]=points,W=Math.hypot(b[0]-a[0],b[1]-a[1]),H=Math.hypot(d[0]-a[0],d[1]-a[1])
+  const aspect=W/H*tex.image.height/tex.image.width
+  const sx=Math.min(1,1/aspect),sy=Math.min(1,aspect)
+  const corners=points.map((p,i)=>p.map((v,j)=>v+(points[[1,0,3,2][i]][j]-v)*(1-sx)/2+(points[3-i][j]-v)*(1-sy)/2))
+  const mesh=surface(page,corners,tex)
+  shows.push({page,id,name,mesh})
+  page.items.push({id,screen:true,x:(a[0]+points[2][0])/2,y:(a[1]+points[2][1])/2,w:W,h:H})
+ }
+ for(const page of Object.values(F.pages))for(const [id,points] of Object.entries(page.spec.bildschirme||{}))F.addDisplay(page,id,points)
+ const two=v=>String(Math.floor(v)%60).padStart(2,'0')
+ function paint(id){
+  const cv=aux[id],g=cv.getContext('2d')
+  g.clearRect(0,0,cv.width,cv.height)
+  if(id.startsWith('fcu')){
+   g.drawImage(D.canvas.fcu,id==='fcuLinks'?0:512,0,512,128,0,0,512,76);return
+  }
+  if(id==='uhrMitte'){g.drawImage(D.canvas.clock,0,35,128,58,0,0,224,62);return}
+  g.fillStyle=id==='qnhFenster'?'#ffbf6b':'#65ff94'
+  g.font='bold '+(id==='qnhFenster'?76:51)+'px monospace';g.textAlign='center';g.textBaseline='middle'
+  g.fillText(id==='qnhFenster'?A.fcu.qnh:id==='uhrOben'?two(P.time/60)+':'+two(P.time):two(P.time/3600)+':'+two(P.time/60),cv.width/2,cv.height/2)
+ }
+ let timer=0,previous
+ F.refresh=dt=>{
+  D.update(dt);timer+=dt
+  if(timer<.05&&previous===F.current)return
+  previous=F.current;timer=0
+  const p=S.power,seen=new Set()
+  for(const {page,id,name,mesh} of shows){
+   if(page!==previous)continue
+   const power=/^(nd|pfd)/.test(id)?p[id.length===name.length?id+'1':id]:/^(isis|uhr)/.test(name)?S.elec.dc:p[name]??p.fcu
+   mesh.visible=!!power
+   if(!power||seen.has(name))continue
+   seen.add(name)
+   if(aux[name]){
+    if(name.startsWith('fcu'))D.fcu(1)
+    if(name==='uhrMitte')D.clock(1)
+    paint(name)
+   }else D[({nd:'navd',mcdu:'mcduDraw'})[name]||name](power)
+   textures[name].needsUpdate=true
+  }
+ }
 }
