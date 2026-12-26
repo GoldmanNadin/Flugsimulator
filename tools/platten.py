@@ -45,7 +45,7 @@ def save(im, a, name, size=None, q=82):
 
 def tafelA():
     im = load('a1.jpg')
-    e = np.asarray(Image.open(os.path.join(SRC, 'fcu2.jpg')).convert('RGB').resize((1960, 440), Image.LANCZOS)).astype(np.float32); green = im[1210:1650, 3040:5000, 1] - np.maximum(im[1210:1650, 3040:5000, 0], im[1210:1650, 3040:5000, 2]) > 30; F = feather(440, 1960, 86, 46, 14, 60, 10) * (1 - nd.gaussian_filter(nd.maximum_filter(green, 15).astype(np.float32), 3))[..., None]; im[1210:1650, 3040:5000] = im[1210:1650, 3040:5000] * (1 - F) + e * F
+    e = np.asarray(Image.open(os.path.join(SRC, 'fcu2.jpg')).convert('RGB').resize((1960, 440), Image.LANCZOS)).astype(np.float32); green = im[1210:1650, 3040:5000, 1] - np.maximum(im[1210:1650, 3040:5000, 0], im[1210:1650, 3040:5000, 2]) > 30; green[48:] = False; F = feather(440, 1960, 76, 8, 14, 16, 8) * (1 - nd.gaussian_filter(nd.maximum_filter(green, 15).astype(np.float32), 3))[..., None]; im[1210:1650, 3040:5000] = im[1210:1650, 3040:5000] * (1 - F) + e * F
     e = np.asarray(Image.open(os.path.join(SRC, 'mid2.jpg')).convert('RGB').resize((1600, 900), Image.LANCZOS)).astype(np.float32); F = feather(900, 1600, 70, 18, 100, 30, 14); im[1610:2510, 3100:4700] = im[1610:2510, 3100:4700] * (1 - F) + e * F
     fx = lambda x, y: (3040 + x * .7609, 1210 + y * .7609)
     # Autopilot-Tafel: restliche Fantasiewörter
@@ -65,18 +65,39 @@ def tafelA():
     wheel = ex((1941 - 1862) * .6212, (1068 - 950) * .6212, 28, 38, -.12); a = 1 - smooth(.86, 1.08, wheel); ax, ay, bx, by = [v * .6212 for v in (1900 - 1862, 965 - 950, 1925 - 1862, 1030 - 950)]; t = np.clip(((xx - ax) * (bx - ax) + (yy - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1); d = np.hypot(xx - ax - t * (bx - ax), yy - ay - t * (by - ay)); a = np.maximum(a, 1 - smooth(6.5, 9.5, d)); r1 = save(c, a, 'rad.webp', q=90)
     M = np.zeros(im.shape[:2], bool); M[Y0:Y1, X0:X1] = nd.binary_dilation(a > .02, iterations=3); sx0, sy0 = map(int, g(1878, 850)); sx1, sy1 = map(int, g(1927, 1022)); slot = np.zeros_like(M); slot[sy0:sy1, sx0:sx1] = True; fill(im, M & ~slot, 1.6)
     s = im[sy0:sy1, sx0:sx1]; dark = np.array([9, 10, 13], np.float32); m = M[sy0:sy1, sx0:sx1]; s[m] = dark; im[sy1 - 5:sy1 + 1, sx0:sx1] = im[sy1 - 5:sy1 + 1, sx0:sx1] * .3; a, b = g(2011, 1107); wipe(im, int(a - 26), int(b - 9), int(a + 26), int(b + 9), 12, 4); text(im, a, b, 'DOWN', 13)
+    # Saubere Platte bis zur Unterkante, mit seitlich aufgenommener Struktur.
+    patch = im[sy1+2:sy1+70, sx0-10:sx1+30]
+    y, x = np.indices(patch.shape[:2])
+    tone = np.array([43, 47, 57]) + (x * .38 + y * .082)[...,None]
+    tone += np.random.default_rng(42).normal(0, 1.5, patch.shape)
+    alpha = feather(*patch.shape[:2], 0, -14, 0, 0, 14)
+    patch[:] = patch*(1-alpha) + tone*alpha
+    # Untere Halterung des Fahrwerkshebels
+    back = Image.new('L',(patch.shape[1],patch.shape[0]))
+    ImageDraw.Draw(back).rounded_rectangle((7,0,45,58),5,fill=255)
+    a = np.asarray(back.filter(ImageFilter.GaussianBlur(.9)))[...,None]/255
+    plate = np.where(((x==9)|(x==43)|(y==56))[...,None],tone*.86,tone*.62)
+    patch[:] = patch*(1-a)+plate*a
+    text(im,sx0+16,sy1+32,'L/G',10,glow=.22)
     o, a = key(im); return [r1, ('rad bei', X0, Y0, X1 - X0, Y1 - Y0), save(o, a, 'a.webp')]
 def tafelB(): o, a = key(load('b1.jpg')); return [save(o, a, 'b.webp', (5440, 2332), 80)]
 def tafelL(): o, a = key(load('l1.jpg')); return [save(o, a, 'l.webp', None, 82)]
 def tafelC(): return [save(load('d1.jpg'), None, 'c.webp', (4096, 3072), 82)]
 def tafelD():
     im = load('e1.jpg'); e2 = load('e2.jpg'); r = [save(im, None, 'd.webp', (4096, 3072), 82)]
-    # Hebel: Unterschied der beiden Aufnahmen
-    d = nd.gaussian_filter(np.abs(e2 - im).max(2), 1.5)
-    for n, (x0, y0, x1, y1), thr in [('schub', (2120, 1380, 2560, 1700), 15), ('bremse', (1780, 1900, 1980, 2170), 24), ('klappe', (2690, 2020, 2920, 2210), 24)]:
-        m = d[y0:y1, x0:x1] > thr; m = nd.binary_closing(m, iterations=9); m = nd.binary_fill_holes(m); m = nd.binary_opening(m, iterations=4); lab, k = nd.label(m); s = nd.sum(m, lab, range(1, k + 1)); m = np.isin(lab, 1 + np.where(s > .12 * s.max())[0]); a = nd.gaussian_filter(nd.binary_erosion(m, iterations=1).astype(np.float32), 1.6); r.append(save(e2[y0:y1, x0:x1], a, n + '.webp', q=90))
+    # Konturen der echten Griffe in e2, ohne Schatten und Schlitze
+    left = [(32,79),(36,74),(49,74),(50,49),(55,37),(65,36),(132,44),(193,37),(201,41),(204,53),(204,137),(199,150),(188,152),(184,178),(178,185),(177,245),(101,245),(100,193),(91,186),(89,150),(55,150),(49,142),(48,113),(34,115),(32,107)]
+    shapes = [
+        ('schub',(2120,1380,2560,1700),[left,[(431-x,y) for x,y in left]]),
+        ('bremse',(1780,1900,1980,2170),[[(34,76),(42,41),(49,34),(68,31),(148,31),(158,39),(161,89),(147,150),(142,163),(144,199),(134,212),(125,216),(96,215),(89,208),(86,182),(49,125)]]),
+        ('klappe',(2690,2020,2920,2210),[[(28,24),(68,18),(112,20),(180,36),(186,43),(200,87),(193,90),(143,94),(137,108),(125,116),(94,122),(60,120),(39,110),(26,93),(24,69),(29,65),(33,73)]])]
+    for name,(x,y,X,Y),parts in shapes:
+        mask = Image.new('L',(X-x,Y-y))
+        for points in parts: ImageDraw.Draw(mask).polygon(points,255)
+        alpha = np.asarray(mask.filter(ImageFilter.GaussianBlur(1.2)),dtype=np.float32)/255
+        r.append(save(e2[y:Y,x:X],alpha,name+'.webp',q=90))
     return r
 if __name__ == '__main__':
-    with ProcessPoolExecutor(5) as p:
+    with ProcessPoolExecutor(2) as p:
         for f in [p.submit(t) for t in (tafelA, tafelB, tafelC, tafelD, tafelL)]:
             for l in f.result(): print(*l)
