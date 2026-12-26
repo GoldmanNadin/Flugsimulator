@@ -1,0 +1,26 @@
+<link rel="icon" href="data:,"><style>body{margin:0}canvas{display:block}</style><script type=module>
+import * as T from 'three'
+import {buildFoto} from './src/foto.js'
+import * as assets from './src/assets.js'
+import {buildWorld,sunVector} from './src/world.js'
+import {buildPlane} from './src/plane.js'
+import {buildAuto} from './src/auto.js'
+import {buildSystems} from './src/systems.js'
+import {buildDisplays} from './src/displays.js'
+import {buildCopilot} from './src/copilot.js'
+import {runway,buildRoute} from './src/nav.js'
+import {qrot,qmul} from './src/math.js'
+const R=new T.WebGLRenderer({preserveDrawingBuffer:true});R.setSize(innerWidth,innerHeight);document.body.append(R.domElement)
+const land=await assets.loadLand(),W=await buildWorld(R,{bytes:assets.bytes,land},assets.airports)
+const env={ground:land.ground,weather:{wind:{kt:0},qnh:1013,dT:0},world:W,traffic:W.traffic,wind:()=>[0,0,0],clock:()=>7}
+const P=buildPlane(env),A=buildAuto(P,env),S=buildSystems(P,A,env),C=buildCopilot(P,A),D=buildDisplays(P,A,S,env)
+const r=runway(assets.airports.find(a=>a.id==='EDDM'),'26L')
+W.setQuality('niedrig');W.resize(innerWidth,innerHeight);await W.load('EDDM');W.setWeather({vis:50000,clouds:[]});W.sun.copy(sunVector(170,7))
+P.place({x:r.x,z:r.z,alt:null,hdg:r.brg,gear:1,flaps:1});A.setRoute(buildRoute({from:r,to:r}));S.reset(false)
+for(let i=0;i<60;i++){P.step(1/60);A.update(1/60);S.update(1/60)}
+const F=await buildFoto(R,P,A,S,D);F.resize(innerWidth/innerHeight);F.go('vorn')
+function draw(){
+ const l=F.head,eye=qrot(P.q,-.53,1.45,-13.9);W.update(.2,P.pos.map((v,i)=>v+eye[i]),qmul(P.q,l.toArray()),F.camera.fov,P.vel);W.render(new T.Matrix4().makeRotationFromQuaternion(l));F.render(.2)
+}
+draw();Object.assign(window,{F,P,S,A,C,D,W,draw,R,ready:true})
+</script>
