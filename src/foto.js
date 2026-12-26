@@ -1,7 +1,7 @@
 import * as T from 'three'
 import layout from '../assets/foto/flaechen.json'
 import {clamp,RAD} from './math.js'
-const files=import.meta.glob('../assets/foto/*.webp',{query:'?url',import:'default',eager:true})
+import files from 'virtual:foto'
 const presets={
  vorn:['a',2600,1190,48], instrumente:['a',2630,1850,25], fcu:['a',3870,1400,16],
  mitte:['b',2720,1170,45],decke:['c',2048,1510,49],konsole:['d',2048,1400,53],
@@ -13,7 +13,7 @@ export async function buildFoto(renderer,P,A,S,D,progress=()=>{}){
  let page,view,zoom,x,y,aspect=1
  const F={pages,camera,head,images:{},get current(){return page},get view(){return view}}
  for(const [i,n] of ['a','b','c','d','l','rad','schub','bremse','klappe'].entries()){
-  const image=new Image();image.src=files['../assets/foto/'+n+'.webp'];await image.decode()
+  const image=new Image();image.src='data:image/webp;base64,'+files[n+'.webp'];await image.decode()
   const scale=Math.min(1,limit/image.width)
   const img=await createImageBitmap(image,{resizeWidth:Math.round(image.width*scale),resizeHeight:Math.round(image.height*scale),resizeQuality:'high'})
   image.removeAttribute("src");F.images[n]=img;progress((i+1)/9)
