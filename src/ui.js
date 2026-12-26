@@ -57,23 +57,25 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   button('status','cancel','Zurück',()=>$('status').close())
  }
  function free(el){
-  el.innerHTML='<small>Flugplan · A320neo</small><h1>Freier Flug</h1><fieldset><label>Abflug<select id="from">'+options(names,'EDDM')+'</select></label><label>Ziel<select id="to">'+options(names,'LSZH')+'</select></label><label>Tageszeit<select id="hour">'+options({6:'Morgens',13:'Mittags',18.5:'Abends',23:'Nachts'},'18.5')+'</select></label><label>Wetter<select id="weather">'+options({klar:'Klar',wolkig:'Einige Wolken',bedeckt:'Bedeckt',regen:'Regen',nebel:'Nebel',gewitter:'Gewitter'},'wolkig')+'</select></label><label>Aufgaben<select id="crew">'+options({team:'Kapitän mit Copilot',solo:'Alles selbst bedienen'},'team')+'</select></label><p id="route"></p><button class="primary" id="depart">Flug starten →</button></fieldset><p class="muted">Du startest auf der Bahn. Der Copilot bedient im Team Klappen, Fahrwerk und die Höhenwahl. Du steuerst und regelst den Schub.</p>'
+  el.innerHTML='<small>Flugplan · A320neo</small><h1>Freier Flug</h1><fieldset><label>Abflug<select id="from">'+options(names,'EDDM')+'</select></label><label>Ziel<select id="to">'+options(names,'LSZH')+'</select></label><label id="detour">Alpenrunde · ca. 93 Minuten<input type="checkbox" id="scenic"></label><label>Tageszeit<select id="hour">'+options({6:'Morgens',13:'Mittags',18.5:'Abends',23:'Nachts'},'18.5')+'</select></label><label>Wetter<select id="weather">'+options({klar:'Klar',wolkig:'Einige Wolken',bedeckt:'Bedeckt',regen:'Regen',nebel:'Nebel',gewitter:'Gewitter'},'wolkig')+'</select></label><label>Aufgaben<select id="crew">'+options({team:'Kapitän mit Copilot',solo:'Alles selbst bedienen'},'team')+'</select></label><p id="route"></p><button class="primary" id="depart">Flug starten →</button></fieldset><p class="muted">Du startest auf der Bahn. Der Copilot bedient im Team Klappen, Fahrwerk und die Höhenwahl. Du steuerst und regelst den Schub.</p>'
   function plan(){
    const a=$('from').value,b=$('to').value
    const rw=(ap,key)=>runway(airports.find(p=>p.id===ap),PREFER[ap][key][0])
-   const from=rw(a,'dep'),to=rw(b,'arr'),r=buildRoute({from,to})
+   $('detour').hidden=a!=='EDDM'||b!=='LSZH'
+   const scenic=!$('detour').hidden&&$('scenic').checked
+   const from=rw(a,'dep'),to=rw(b,'arr'),r=buildRoute({from,to,scenic})
    $('route').textContent=a===b?'Bitte zwei verschiedene Orte wählen.':a+' · Bahn '+from.name+' → '+b+' · Bahn '+to.name+' · '+Math.round(r.len/1000)+' km · Echtzeit'
    $('depart').disabled=a===b
    $('depart').onclick=()=>{
     const team=$('crew').value==='team'
-    start({id:'frei',title:names[a]+' → '+names[b],from:a+'/'+from.name,to:b+'/'+to.name,at:{type:'runway',flaps:1},ready:true,day:100,hour:+$('hour').value,
+    start({id:'frei',scenic,title:names[a]+' → '+names[b],from:a+'/'+from.name,to:b+'/'+to.name,at:{type:'runway',flaps:1},ready:true,day:100,hour:+$('hour').value,
      help:{gear:team,flaps:team,fcu:team},w:{...LESSONS[0].w,...SKY[$('weather').value]},free:true,
      steps:[{t:'Parkbremse lösen, dann Vollgas. Halte die Maschine mit den Pedalen auf der Bahn.',ok:({P})=>!P.parking&&P.lever[0]>.93,c:'parking',k:'P, dann W halten'},
      {t:'Bei der angezeigten Startgeschwindigkeit vorsichtig ziehen und die Nase etwa 12° anheben.',ok:({P})=>P.air&&P.ra>400,k:'Pfeil nach unten'},
      {t:'Du fliegst. Mit AP 1 folgst du dem Flugplan. Ab 1.500 Fuß über Grund Schub auf CL zurücknehmen.',c:'ap1',ok:({P})=>P.ra>1500&&P.lever[0]<=.9}]})
    }
   }
-  $('from').onchange=$('to').onchange=plan;plan()
+  $('scenic').onchange=$('from').onchange=$('to').onchange=plan;plan()
  }
  function legend(){
   dialog('<small>A320neo · Legende</small><h2>So steuerst du</h2><p>Auf eine freie Stelle klicken und ziehen, um dich umzusehen. Mausrad oder zwei Finger zum Zoomen. Ein Klick vergrößert eine Anzeige. Mit „Captain“ kommst du zurück.</p><p><b>Fliegen</b> · Ziehe den Kreis links nach unten, um die Nase anzuheben. Schiebe ihn nach links oder rechts für eine Kurve. Der Balken daneben regelt den Schub.</p><p><b>Schalten</b> · Anklicken zum Umschalten. Drehknöpfe mit dem Mausrad verstellen. Drücken folgt dem Flugplan, Ziehen übernimmt deinen Wert. Auf dem Handy antippen und die Tasten nutzen.</p><p><b>Anzeige</b> · Blau ist Himmel, Braun Boden. Links Tempo in Knoten, rechts Höhe in Fuß. Auf der Karte folgt dein Flugzeug der grünen Linie. Gelbe Pfeile markieren das Ziel der Aufgabe.</p><p><b>Autopilot</b> · AP 1 hält den Flugweg. SPD ist das Tempo, HDG der Kurs, ALT die Höhe und V/S das Steigen oder Sinken pro Minute. CL ist die Schubstellung für den Steigflug.</p><p>↓ / ↑ Nase heben / senken · ← / → Kurve · Q/E lenken · W/S Schub · R Umkehrschub · B bremsen · P Parkbremse · G Fahrwerk · F / Umschalt+F Klappen · A Autopilot · X Wischer · M Maussteuerung · 1–7 Ansichten · +/− Zeit · Esc Pause</p>')

@@ -33,7 +33,7 @@ export function game(task,airports,ground,world){
  env.wind=buildWind(w,env).at
  const P=g.P=buildPlane(env),A=g.A=buildAuto(P,env),S=g.S=buildSystems(P,A,env),C=g.C=buildCopilot(P,A)
  Object.assign(C.help,task.help)
- const route=to||from?buildRoute({from,to}):null
+ const route=to||from?buildRoute({from,to,scenic:task.scenic}):null
  if(route)A.setRoute(route)
  A.fcu.qnh=w.qnh;A.fcu.alt=route?.cruise||5000
  if(grounded){

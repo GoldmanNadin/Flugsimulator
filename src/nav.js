@@ -41,7 +41,7 @@ const TAL = {
 };
 const VIA = { 'EDDM-LOWI': ['MUN'], 'EDDM-LOWS': ['MDF'], 'EDDM-LSZH': ['MAH', 'KPT', 'ZUE'], 'EDDM-EDNY': ['MAH', 'KPT'], 'LOWS-LSZH': ['EUR', 'KPT', 'ZUE'], 'LOWS-EDNY': ['EUR', 'KPT'], 'LOWI-LSZH': ['KPT', 'ZUE'], 'LOWI-EDNY': ['KPT'], 'LOWS-LOWI': ['SBG'], 'EDNY-LSZH': ['ZUE'] };
 
-export function buildRoute({ from, to, cruise }) { // from, to = Pisten aus runway()
+export function buildRoute({ from, to, cruise, scenic = false }) { // from, to = Pisten aus runway()
   const legs = [], add = (name, x, z, o = {}) => { const p = legs.at(-1); if (!p || dist(p.x, p.z, x, z) > 1500) legs.push({ name, x, z, ...o }); };
   if (from) {
     add('RW' + from.name, ...from.end, { rwy: from, dep: true }); const t = TAL[from.ap]?.dep?.[from.name], e = from.elevFt;
@@ -61,6 +61,13 @@ export function buildRoute({ from, to, cruise }) { // from, to = Pisten aus runw
   if (to) { // Gegenanflug einfügen, wenn der Weg sonst zu scharf eindreht
     const l = legs.at(-1), [, ax, az, o] = arr[0]; if (l && !back) { const side = local(to, l.x, l.z), turn = abs(((bearing(l.x, l.z, ax, az) - to.brg + 540) % 360) - 180); if (turn > 95) { const s = side.right > 0 ? 1 : -1; const [bx, bz] = ahead(ax, az, to.brg, -1 * NM, s * 5.5 * NM); add('B' + to.name, bx, bz, { alt: o.alt + 1000, star: true }); } }
     for (const a of arr) add(...a); add('RW' + to.name, to.tx, to.tz, { rwy: to, alt: to.elevFt + 50 });
+  }
+  // Freiwillige, fiktive Rundstrecke über das Alpenvorland im freien Flug.
+  if(scenic && from?.ap==='EDDM' && to?.ap==='LSZH'){
+    const k=legs.findIndex(l=>l.name==='KPT')
+    if(k>0)legs.splice(k+1,0,...[
+      [-129,-9],[-151,-58],[-122,-97],[56,-93],[154,-67],[169,15],[122,66],[21,52],[-83,32]
+    ].map(([x,z],i)=>({name:'ALP'+(i+1),x:x*1000,z:z*1000})))
   }
   let len = 0; for (let i = 1; i < legs.length; i++) len += legs[i].d = dist(legs[i - 1].x, legs[i - 1].z, legs[i].x, legs[i].z);
   const nm = len / NM; cruise ||= nm < 50 ? 9000 : nm < 90 ? 13000 : nm < 150 ? 20000 : 26000; if (to?.ap === 'LOWI' || from?.ap === 'LOWI') cruise = Math.max(cruise, 14000);

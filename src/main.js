@@ -4,7 +4,7 @@ import * as assets from './assets.js'
 import {buildWorld,sunVector} from './world.js'
 import {buildDisplays} from './displays.js'
 import {buildInput} from './steuerung.js'
-import {qrot,qmul,clamp} from './math.js'
+import {qrot,qmul} from './math.js'
 import {game,dt} from './spiel.js'
 import {audio} from './ansagen.js'
 import {buildUI} from './ui.js'
@@ -14,7 +14,9 @@ const status=$('status'),menu=$('menu'),flight=$('flight')
 const R=new T.WebGLRenderer({antialias:false})
 document.body.prepend(R.domElement)
 const I=buildInput(R.domElement,{pad:$('pad'),dot:$('dot'),thr:$('thr'),mouseY:0})
-let land,W,g,F,K,loading=false,previous=0,acc=0,ui
+let uiElapsed=0,land,W,g,F,K,loading=false,previous=0,acc=0,ui
+import {quality} from './leistung.js'
+const perf=quality(R)
 const matrix=new T.Matrix4()
 function resize(){
  R.setSize(innerWidth,innerHeight)
@@ -34,7 +36,7 @@ async function start(task){
   land??=await assets.loadLand()
   progress(18,'Himmel und Gelände aufbauen')
   W??=await buildWorld(R,{bytes:assets.bytes,land},assets.airports)
-  W.setQuality(ui.cfg.quality==='auto'?'mittel':ui.cfg.quality)
+  perf.init(W,ui.cfg.quality)
   const next=game(task,assets.airports,land.ground,W),{P,A,S,C,env}=next
   progress(38,'Flughafen laden')
   await W.load((next.from||next.to||{ap:'EDDM'}).ap);W.setWeather(env.weather)
@@ -45,7 +47,7 @@ async function start(task){
   next.ton=sounds.fx;K.onUse=(id,how)=>{next.use(id);sounds.fx(how==='turn'?'knob':['gear','flaps','thrust'].includes(id)?'lever':'click')};K.go=F.go
   Object.defineProperty(K,'look',{get:()=>({pitch:F.view==='vorn'?-.2:1,yaw:0})})
   resize();F.go('vorn');g=next;acc=0;I.keys.clear()
-  ui?.begin(g,K,F);draw(.05);status.close();flight.hidden=false
+  ui?.begin(g,K,F);draw(.05);previous=performance.now();status.close();flight.hidden=false
  }catch(e){
   console.error(e);status.innerHTML='<h2>Laden fehlgeschlagen</h2><p></p><button>Zurück</button>'
   status.querySelector('p').textContent=e.message;status.querySelector('button').onclick=home
@@ -55,12 +57,12 @@ function home(){sounds.pause(true);g=null;menu.hidden=false;flight.hidden=true;s
 function pause(){
  if(!g||g.result||loading)return
  g.paused=!g.paused;sounds.pause(g.paused);I.keys.clear()
- if(!g.paused){status.close();return}
+ if(!g.paused){previous=performance.now();status.close();return}
  status.innerHTML='<h2>Pause</h2><button id="resume">Weiterfliegen</button><button id="rewind">30 s zurück</button><button id="end">Zum Menü</button>'
  status.showModal()
  $('resume').onclick=pause;$('rewind').onclick=rewind;$('end').onclick=home
 }
-function rewind(){if(g){g.rewind();sounds.pause(false);status.close();I.keys.clear();acc=0}}
+function rewind(){if(g){g.rewind();previous=performance.now();sounds.pause(false);status.close();I.keys.clear();acc=0}}
 function speed(dir=1){if(g)g.rate=dir>0?(g.rate===8?1:g.rate*2):Math.max(1,g.rate/2)}
 function finish(){
  sounds.pause(true);const r=g.result
@@ -75,16 +77,22 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&g&&!g.paus
 function draw(delta){
  const {P,task,env}=g,l=F.head,eye=qrot(P.q,-.53,1.45,-13.9)
  W.day=task.day||170;W.hour=env.clock();W.sun.copy(sunVector(W.day,W.hour))
+ if(F.current.n==='c'||F.current.n==='d')R.clear()
+ else{
  W.update(delta,P.pos.map((v,i)=>v+eye[i]),qmul(P.q,l.toArray()),F.camera.fov,P.vel)
- W.wiper=K.X.wiper;W.render(matrix.makeRotationFromQuaternion(l));F.light(W.sun.y);F.render(delta)
+ W.wiper=K.X.wiper;W.render(matrix.makeRotationFromQuaternion(l));perf.sample(delta)
+ }
+ F.light(W.sun.y);F.render(delta)
 }
 function frame(now){
  requestAnimationFrame(frame)
- const delta=Math.min(.25,(now-previous)/1000);previous=now
+ const delta=Math.min(2,Math.max(0,(now-previous)/1000));previous=now
  if(!g||g.paused||loading)return
  acc+=delta*g.rate
  while(acc>=dt&&!g.result){g.tick((P,d)=>I.update(P,d,true));acc-=dt}
- draw(delta);sounds.update(g,delta);ui?.update(g,delta)
+ draw(delta)
+ uiElapsed+=delta
+ if(uiElapsed>=.05){sounds.update(g,uiElapsed);ui.update(g,uiElapsed);uiElapsed=0}
  if(g.result)finish()
 }
 requestAnimationFrame(frame)

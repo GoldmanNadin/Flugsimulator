@@ -9,20 +9,20 @@ const presets={
 }
 export async function buildFoto(renderer,P,A,S,D,progress=()=>{}){
  const camera=new T.PerspectiveCamera(45,1,.01,8),head=new T.Quaternion(),pages={}
- const limit=Math.min(renderer.capabilities.maxTextureSize,(navigator.deviceMemory||8)<=4?3072:5500)
+ const limit=Math.min(renderer.capabilities.maxTextureSize,(navigator.deviceMemory||8)<=4?2880:5500)
  let page,view,zoom,x,y,aspect=1
  const F={pages,camera,head,images:{},get current(){return page},get view(){return view}}
  for(const [i,n] of ['a','b','c','d','l','rad','schub','bremse','klappe'].entries()){
   const image=new Image();image.src=files['../assets/foto/'+n+'.webp'];await image.decode()
   const scale=Math.min(1,limit/image.width)
   const img=await createImageBitmap(image,{resizeWidth:Math.round(image.width*scale),resizeHeight:Math.round(image.height*scale),resizeQuality:'high'})
-  F.images[n]=img;progress((i+1)/9)
+  image.removeAttribute("src");F.images[n]=img;progress((i+1)/9)
   if(!layout[n])continue
   const spec=layout[n],[w,h]=spec.groesse,[cx,cy]=spec.geradeaus||[w/2,n==='b'?740:h/2]
   const f=spec.kamera?h/2/Math.tan(spec.kamera.blickwinkelSenkrecht*RAD/2):w/2/Math.tan((spec.blickwinkelWaagrecht||100)*RAD/2)
   const scene=new T.Scene(),group=new T.Group();scene.add(group)
   group.scale.set(1/f,-1/f,1);group.position.set(-cx/f,cy/f,-1)
-  const map=new T.CanvasTexture(img);map.colorSpace=T.SRGBColorSpace
+  const map=new T.CanvasTexture(img);map.colorSpace=T.SRGBColorSpace;map.generateMipmaps=false;map.minFilter=T.LinearFilter
   const mat=new T.MeshBasicMaterial({map,transparent:true,side:T.DoubleSide,depthTest:false,depthWrite:false,toneMapped:false})
   const plate=new T.Mesh(new T.PlaneGeometry(w,h),mat);plate.position.set(w/2,h/2,0)
   group.add(plate);group.updateMatrixWorld()
@@ -55,7 +55,7 @@ export async function buildFoto(renderer,P,A,S,D,progress=()=>{}){
    for(let j=0;j<14;j++){const m=(a+b)/2;if(fits(w/2+(X-w/2)*m,h/2+(Y-h/2)*m,z))a=m;else b=m}
    X=w/2+(X-w/2)*a;Y=h/2+(Y-h/2)*a
   }
-  x=X;y=Y;zoom=z;orient(x,y)
+  F.changed=true;x=X;y=Y;zoom=z;orient(x,y)
   camera.quaternion.copy(rot);camera.aspect=aspect;camera.fov=z;camera.updateProjectionMatrix();camera.updateMatrixWorld()
   head.setFromEuler(new T.Euler(page.spec.kamera?.neigung||0,(view==='links'?80:view==='rechts'?-80:0)*RAD,0,'YXZ')).multiply(rot)
  }
@@ -78,9 +78,11 @@ export async function buildFoto(renderer,P,A,S,D,progress=()=>{}){
   c.setRGB(1+.32*day-.92*night,1+.39*day-.89*night,1+.52*day-.80*night)
   F.filter='brightness('+Math.round(100+day*16-night*61)+'%)'
  }
+ let since=0
  F.render=(dt)=>{
   F.refresh?.(dt)
-  const clear=renderer.autoClear;renderer.autoClear=false;renderer.render(page.scene,camera);renderer.autoClear=clear;F.overlay?.()
+  const clear=renderer.autoClear;renderer.autoClear=false;renderer.render(page.scene,camera);renderer.autoClear=clear;since+=dt
+  if(F.changed||since>=.049){F.changed=false;since=0;F.overlay?.()}
  }
  F.bind=(p,a,s,d)=>{F.dispose?.();screens(F,p,a,s,d)};F.bind(P,A,S,D);F.go('vorn');return F
 }
@@ -198,7 +200,7 @@ export function connect(F,P,A,S,D,C){
  const moves={rad:()=>[0,P.gearLever?0:-95],schub:()=>[0,-P.lever[0]*(P.lever[0]<0?100:440)],klappe:()=>[0,90*P.flapLever],bremse:()=>[0,365*P.brakeLever]}
  F.overlay=()=>{
   const W=innerWidth,H=innerHeight,{n,spec,w,items}=F.current,img=F.images[n]
-  const res=Math.min(2,devicePixelRatio)
+  const res=Math.min(1.5,devicePixelRatio)
   if(ctx.width!==Math.round(W*res)||ctx.height!==Math.round(H*res)){ctx.width=Math.round(W*res);ctx.height=Math.round(H*res)}
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,ctx.width,ctx.height)
   function at(x,y){
@@ -213,9 +215,10 @@ export function connect(F,P,A,S,D,C){
   for(const c of items){
    if(c.screen)continue
    const {x,y,w:b,h,id}=c
+   const center=F.screen(x,y);if(Math.abs(center.x)>1.4||Math.abs(center.y)>1.4)continue
    at(x,y)
    const r=Math.min(b,h)/2
-   if(c.angle||c.flip||id==='stick'){
+   if(c.angle||c.flip?.()||id==='stick'&&(P.stick.x||P.stick.y)){
     g.save();g.filter=F.filter||'none';g.beginPath();g.ellipse(0,0,b*.5,h*.5,0,0,7);g.clip()
     if(c.angle)g.rotate(-c.angle())
     if(c.flip){const f=c.flip();if(f===1)g.scale(1,-1);if(f===.5)g.scale(1,.6)}
