@@ -63,7 +63,7 @@ export function game(task,airports,ground,world){
  g.used=id=>g.mem[id]===true
  g.use=id=>g.mem[id]=true
  g.current=()=>task.steps[g.step]
- g.help=()=>{const q=g.current();if(q?.do)q.do(g);else g.show?.()}
+ g.help=()=>{const q=g.current();if(task.id==='l4'&&g.step===6)g.flags.brake=true;if(q?.do)q.do(g);else g.show?.()}
  const saved=[],stateKeys=['step','mem','held','elapsed','flags','t']
  function save(){
   saved.push(structuredClone({models:[P,A,S,C].map(data),private:[P,A,S].map(o=>o.memory()),wiper:g.K?.X.wiper,
@@ -93,10 +93,15 @@ export function game(task,airports,ground,world){
   if(!saved.length||g.t-saved.at(-1).state.at(-1)>.999)save()
   g.t+=dt;g.elapsed+=dt
   input?.(P,dt)
+  if(g.flags.brake)P.brakes.fill(.72)
+  if(task.pattern&&!g.flags.pattern&&A.phase==='climb'&&!S.sw.m1){
+   g.flags.pattern=true;A.around();A.fcu.alt=5000;A.pullAlt()
+  }
   if(task.ground)P.parking=true
   for(const o of env.traffic.list)for(let i=0;i<3;i++)o.pos[i]+=o.vel[i]*dt
   P.step(dt);A.update(dt);C.update(dt);S.update(dt)
   task.events?.forEach((e,i)=>{if(!g.flags[i]&&e.at(g)){g.flags[i]=1;e.do(g)}})
+  if(P.touch&&P.touch.vs< -1100)return finish('Harte Landung','Die Maschine ist zu schnell gesunken. Versuche es mit weniger Sinkgeschwindigkeit.',false)
   if(P.strike)return finish('Flug unterbrochen','Ein Teil des Flugzeugs hat den Boden berührt. Du kannst es noch einmal versuchen.',false)
   const q=g.current()
   if(q){

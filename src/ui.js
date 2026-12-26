@@ -90,9 +90,18 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   }
   g.show=()=>{
    const q=g.current()
-   if(q?.c&&K.find(q.c)){K.show(q.c);mark=q.c}
+   let id=q?.c
+   if(g.task.id==='l6'&&g.step===0&&g.P.flapLever===1)id=g.P.autobrake!==3?'ab3':'splArm'
+   if(id==='ir1')id=['ir1','ir2','ir3'].find(k=>!g.S.sw[k])||id
+   if(id==='pumpL')id=['pumpL','pumpC','pumpR'].find(k=>!g.S.sw[k])||id
+   if(id==='mode'&&g.step===12&&!g.S.sw.mode)id='apuBleed'
+   if(id&&K.find(id)){K.show(id);mark=id}
    else F.go(typeof q?.w==='string'?q.w:'vorn')
   }
+  $('history')?.remove()
+  const history=button('detail','history','Bisherige Schritte',()=>{
+   dialog('<h2>'+g.task.title+'</h2>'+g.task.steps.slice(0,g.step+1).map((q,i)=>'<p><b>'+(i+1)+'.</b> '+q.t+'</p>').join(''))
+  });history.hidden=!g.task.steps.length
   $('show').onclick=g.show;$('help').onclick=()=>g.help()
   $('fold').onclick=()=>{$('detail').hidden=!$('detail').hidden;$('fold').textContent=$('detail').hidden?'+':'−'}
   $('bar').replaceChildren();$('actions').replaceChildren()
@@ -152,7 +161,7 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
    $('instruction').textContent=q?.t||task.brief||'Du fliegst selbst. Der Flugplan zeigt die nächsten Ziele.'
    $('hint').textContent=(navigator.maxTouchPoints&&q?.touch)||q?.k||''
    $('help').hidden=!q?.do;$('show').hidden=!q||!(q.c||q.w)
-   if(task.id==='l1'&&step>0&&step<8)g.show()
+   if(task.id==='l1'&&step>0&&step<8||task.id==='s13'&&q?.c)g.show()
    else if(q?.w==='vorn')F.go('vorn')
   }
   const c=K.find(mark),p=c&&F.screen(c.x,c.y)

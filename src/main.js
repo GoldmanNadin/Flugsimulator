@@ -76,7 +76,7 @@ function draw(delta){
  const {P,task,env}=g,l=F.head,eye=qrot(P.q,-.53,1.45,-13.9)
  W.day=task.day||170;W.hour=env.clock();W.sun.copy(sunVector(W.day,W.hour))
  W.update(delta,P.pos.map((v,i)=>v+eye[i]),qmul(P.q,l.toArray()),F.camera.fov,P.vel)
- W.render(matrix.makeRotationFromQuaternion(l));F.light(W.sun.y);F.render(delta)
+ W.wiper=K.X.wiper;W.render(matrix.makeRotationFromQuaternion(l));F.light(W.sun.y);F.render(delta)
 }
 function frame(now){
  requestAnimationFrame(frame)
