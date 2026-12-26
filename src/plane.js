@@ -30,6 +30,7 @@ export function buildPlane(env) { // env: ground(x,z) → m, wind(dt,…) → [x
     floor: false, assist: { yaw: true }, hydraulics: 1, ice: 0, dead: null, hits: [], strike: null, touch: null,
   };
   const S = A320; let hold = null, gearM = [0, 0, 0], sinkRef = 0, flareRef = null, flareT = 0, lastVs = 0;
+  P.memory = v => v ? ([hold,gearM,sinkRef,flareRef,flareT,lastVs] = v) : [hold,gearM,sinkRef,flareRef,flareT,lastVs];
   P.mass = () => S.empty + P.load + P.fuel;
 
   P.confIndex = () => { // Hebel 0…4 → Stellung. Stufe 1 fährt am Boden und unter 100 kt als 1+F aus, im Reiseflug nur die Vorflügel.

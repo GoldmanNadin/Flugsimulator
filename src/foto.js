@@ -82,7 +82,7 @@ export async function buildFoto(renderer,P,A,S,D,progress=()=>{}){
   F.refresh?.(dt)
   const clear=renderer.autoClear;renderer.autoClear=false;renderer.render(page.scene,camera);renderer.autoClear=clear;F.overlay?.()
  }
- screens(F,P,A,S,D);F.go('vorn');return F
+ F.bind=(p,a,s,d)=>{F.dispose?.();screens(F,p,a,s,d)};F.bind(P,A,S,D);F.go('vorn');return F
 }
 
 // Bildschirme werden getrennt vom Hintergrund aktualisiert.
@@ -115,6 +115,7 @@ function screens(F,P,A,S,D){
   page.items.push({id,screen:true,x:(a[0]+points[2][0])/2,y:(a[1]+points[2][1])/2,w:W,h:H})
  }
  for(const page of Object.values(F.pages))for(const [id,points] of Object.entries(page.spec.bildschirme||{}))F.addDisplay(page,id,points)
+ F.dispose=()=>{for(const {page,mesh} of shows){page.group.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}for(const tex of Object.values(textures))tex.dispose();for(const p of Object.values(F.pages))p.items=[];F.layer?.remove()}
  const two=v=>String(Math.floor(v)%60).padStart(2,'0')
  function paint(id){
   const cv=aux[id],g=cv.getContext('2d')
@@ -153,7 +154,7 @@ import {controls} from './cockpit.js'
 export function connect(F,P,A,S,D,C){
  const K=controls(P,A,S,D,C),ctx=document.createElement('canvas')
  ctx.style.cssText='position:fixed;inset:0;pointer-events:none;width:100%;height:100%'
- document.body.append(ctx)
+ F.layer=ctx;document.body.append(ctx)
  const g=ctx.getContext('2d')
  function place({zone,x,y}){
   if(zone==='a')return {x,y,k:1}

@@ -11,6 +11,7 @@ export function buildAuto(P, env) {
     guid: { roll: 0, gamma: 0 }, target: 0, v: null, dev: null, note: null, off: 0, decel: 17 * NM, todo: null, dh: 200, toga: false, energy: 0, box: [0, 0],
   };
   let acc = 0, lastIas = 0, lastTas = 0, e = 0, cruiseSeen = false, gaLeg = null, vsHold = 0, flareIn = 0;
+  A.memory = v => v ? ([acc,lastIas,lastTas,e,cruiseSeen,gaLeg,vsHold,flareIn] = v) : [acc,lastIas,lastTas,e,cruiseSeen,gaLeg,vsHold,flareIn];
   const say = (t) => { A.note = { t, at: P.time }; };
   A.indicated = () => P.alt + ((A.fcu.std ? 1013.25 : A.fcu.qnh) - (env.weather?.qnh ?? 1013)) * 27.3;
   A.magHdg = () => magnetic(P.hdg, P.pos[0]); A.magTrk = () => magnetic(P.track, P.pos[0]);

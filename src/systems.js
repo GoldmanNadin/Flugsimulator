@@ -9,7 +9,8 @@ export function buildSystems(P, A, env) {
   const S = {
     sw: { ...ON }, apu: { n: 0, egt: 15, avail: false }, hyd: { g: 3000, y: 3000, b: 3000 }, bleed: 0, ir: [1, 1, 1], elec: { ac: true, dc: true, src: 'GEN', emer: false }, power: {}, fail: {}, rat: 0, warn: [], active: null, master: { warn: false, caution: false }, memo: [], tones: {}, calls: [], tcas: null, vib: [0, 0], cabin: { alt: 0, vs: 0 }, brakeTemp: 80, cleared: new Set(), page: 'auto', log: [], squib: [2, 2], fired: {},
   };
-  const seen = new Set(), said = {}; let slow = 0, lastRa = 0, toCfg = 0, flareSaid = false, boot = {};
+  let seen = new Set(), said = {}; let slow = 0, lastRa = 0, toCfg = 0, flareSaid = false, boot = {};
+  S.memory = v => v ? ([slow,lastRa,toCfg,flareSaid,boot,seen,said] = v) : [slow,lastRa,toCfg,flareSaid,boot,seen,said];
   const f = S.fail, call = (id, gap = 3) => { if (P.time - (said[id] ?? -99) < gap) return; said[id] = P.time; S.calls.push(id); if (S.calls.length > 6) S.calls.shift(); }; S.call = call;
   S.reset = (cold = false) => {
     Object.assign(S.sw, cold ? OFF : ON); S.apu = { n: 0, egt: 15, avail: false }; for (const k of Object.keys(f)) delete f[k]; S.ir = cold ? [0, 0, 0] : [1, 1, 1]; S.rat = 0; S.warn = []; S.active = null; S.master = { warn: false, caution: false }; S.cleared.clear(); seen.clear(); for (const k of Object.keys(said)) delete said[k]; S.calls.length = 0; S.tones = {}; S.tcas = null; S.brakeTemp = 80; S.squib = [2, 2]; S.fired = {}; S.birds = 0; flareSaid = false; lastRa = 1e4; toCfg = 0; boot = {};
