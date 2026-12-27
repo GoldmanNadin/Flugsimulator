@@ -12,3 +12,21 @@ test('Höhenansagen beim Anflug und Fahrwerkswarnung', () => { const { P, S, A, 
 test('Beide Triebwerke aus: Stauluftturbine, Notstrom, eingeschränkte Steuerung', () => { const { P, S, A, run } = mk(); P.place({ x: 0, z: 0, alt: 3000 * FT, hdg: 0, ias: 210 }); S.reset(); A.pullHdg(); A.pullVs(0); A.apOn(); run(2); S.fail1('birds'); run(12, () => { if (!A.ap) P.stick.y = P.ias > 205 ? 0.2 : -0.25; }); assert.ok(S.elec.emer); assert.ok(S.warn[0].id === 'dual' || S.warn.some((w) => w.id === 'dual')); assert.equal(A.ap, false); assert.ok(P.hydraulics > 0.3); assert.ok(P.ias > 170); });
 test('Feuer: abstellen, Knopf, Löschmittel', () => { const { P, S, run } = mk(); P.place({ x: 0, z: 0, alt: 5000 * FT, hdg: 0, ias: 230 }); S.reset(); S.fail1('fire1'); run(1); assert.equal(S.active.id, 'fire0'); assert.ok(S.master.warn); P.lever[0] = 0; S.sw.m1 = 0; S.sw.fire1 = 1; run(1); S.agent(0); run(12); assert.ok(!S.fail.fire1); assert.ok(!P.eng[0].on && P.eng[1].on); });
 test('Kollisionswarner gibt eine Richtung vor und meldet frei', () => { const { P, S, A, env, run } = mk(); P.place({ x: 0, z: 0, alt: 12000 * FT, hdg: 0, ias: 260 }); S.reset(); P.auto = null; const o = { pos: [0, 12000 * FT - 60, -16000], vel: [0, 0, 160] }; env.traffic = { list: [o] }; const got = []; let climbing = false; A.vert = null; run(75, () => { o.pos[2] += 160 / 30; P.stick.y = S.tcas?.lvl === 3 && P.vs < 1800 ? 0.6 : 0; climbing ||= S.tcas?.lvl === 3; got.push(...S.calls.splice(0)); }); assert.ok(got.includes('traffic')); assert.ok(climbing && got.includes('climb'), got.join()); assert.ok(got.includes('clear')); });
+const flying = (o) => { const q = mk(); q.P.place({ x: 0, z: 0, alt: 5000 * FT, hdg: 0, ias: 210, gear: 0, ...o }); q.S.reset(); q.P.lever = [0.5, 0.5]; q.run(1); return q; };
+test('Steuerrechner: ein Ausfall ist harmlos, mehrere führen zu Alternate, Direct und Notsteuerung', () => {
+  const { P, S, run } = flying(); S.sw.elac1 = 0; run(1); assert.equal(P.law, 'normal'); assert.ok(S.warn.some((w) => w.id === 'elac1')); S.sw.elac2 = 0; run(1); assert.equal(P.law, 'alternate');
+  P.gearLever = 1; run(25); assert.equal(P.law, 'direct'); S.sw.sec1 = S.sw.sec2 = 0; run(1); assert.equal(P.law, 'mech'); const vs = P.vs; P.trim += 1.5; run(6); assert.ok(P.vs > vs + 300, 'Trimmrad hebt die Nase'); P.pedal = 0.5; run(4); assert.ok(Math.abs(P.roll) > 4, 'Pedal dreht'); P.pedal = 0;
+  Object.assign(S.sw, { elac1: 1, elac2: 1, sec1: 1, sec2: 1 }); P.gearLever = 0; run(25); assert.equal(P.law, 'normal');
+});
+test('Eis im Triebwerk kostet Schub, die Enteisung hilft', () => {
+  const ice = (on) => { const q = flying(); Object.assign(q.env.weather, { icing: true, dT: -20 }); q.env.inCloud = () => true; q.S.sw.aiE1 = q.S.sw.aiE2 = on; q.run(100, () => { q.P.stick.y = 0; }); return q; };
+  const a = ice(0), b = ice(1); assert.ok(a.P.iceE[0] > 0.25 && a.S.warn.some((w) => w.id === 'iceE0')); assert.equal(b.P.iceE[0], 0); a.S.sw.aiE1 = 1; a.run(30); assert.ok(a.P.iceE[0] < 0.1);
+});
+test('Rauch im Frachtraum löschen, Bodenwarnung abschalten, Startcheck, Räumung', () => {
+  const { S, run } = flying(); S.fail.cargo1 = 1; run(1); assert.equal(S.active.id, 'cargo1'); S.sw.cargo1 = 1; run(10); assert.ok(!S.fail.cargo1); S.sw.gpws0 = 0; run(1); assert.ok(S.warn.some((w) => w.id === 'gpws'));
+  const q = mk(); q.P.place({ x: 0, z: 0, alt: null, hdg: 0, gear: 1, flaps: 0 }); q.S.reset(); q.P.parking = true; q.S.cfgTest = q.P.time; q.run(0.5); assert.ok(q.S.warn.some((w) => w.id === 'cfgF')); q.P.flapLever = 1; q.P.spoilArmed = true; q.P.autobrake = 3; q.run(5); q.S.cfgTest = q.P.time; q.run(0.5); assert.ok(q.S.memo.some((m) => m[1] === 'T.O CONFIG NORMAL'), JSON.stringify(q.S.warn.map((w) => w.id)));
+  q.S.sw.m1 = q.S.sw.m2 = 0; q.S.sw.evac = 1; q.run(20); assert.ok(q.S.evac > 0.2 && q.S.right.includes('EVAC'));
+});
+test('Zweiter Autopilot und EXPED', () => {
+  const { A, run } = flying({ ias: 250 }); A.pullHdg(); A.apKey(2); run(1); assert.ok(A.ap2 && !A.ap1); A.apKey(1); assert.ok(A.ap1 && !A.ap2); A.app = true; A.apKey(2); assert.ok(A.ap1 && A.ap2); A.apKey(2); assert.ok(A.ap && !A.ap2); A.app = false; A.fcu.alt = 12000; A.expedite(); run(1); assert.ok(A.exped && A.vert === 'OP CLB'); A.pushAlt(); A.vert = 'ALT'; run(0.2); assert.ok(!A.exped); A.apKey(1); assert.ok(!A.ap && !A.ap1);
+});

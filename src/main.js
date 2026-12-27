@@ -8,13 +8,14 @@ import {qrot,qmul} from './math.js'
 import {game,dt} from './spiel.js'
 import {audio} from './ansagen.js'
 import {buildUI} from './ui.js'
+import {at} from './boden.js'
 
 const $=id=>document.getElementById(id)
 const status=$('status'),menu=$('menu'),flight=$('flight')
 const R=new T.WebGLRenderer({antialias:false})
 document.body.prepend(R.domElement)
 const I=buildInput(R.domElement,{pad:$('pad'),dot:$('dot'),thr:$('thr'),mouseY:0})
-let uiElapsed=0,land,W,g,F,K,loading=false,previous=0,acc=0,ui
+let trail=null,uiElapsed=0,land,W,g,F,K,loading=false,previous=0,acc=0,ui
 import {quality} from './leistung.js'
 const perf=quality(R)
 const matrix=new T.Matrix4()
@@ -39,8 +40,8 @@ async function start(task){
   perf.init(W,ui.cfg.quality)
   const next=game(task,assets.airports,land.ground,W),{P,A,S,C,env}=next
   progress(38,'Flughafen laden')
-  await W.load((next.from||next.to||{ap:'EDDM'}).ap);W.setWeather(env.weather)
-  const D=next.D=buildDisplays(P,A,S,env)
+  await W.load((next.from||next.to||{ap:'EDDM'}).ap);trail=null;W.guide();W.setWeather(env.weather)
+  const D=next.D=buildDisplays(P,A,S,env);D.mcdu=next.mcdu;D.game=next;if(next.M?.stand)D.nd.range=10
   if(!F)F=await buildFoto(R,P,A,S,D,v=>progress(45+v*53,'Cockpit laden'))
   else F.bind(P,A,S,D)
   K=next.K=connect(F,P,A,S,D,C)
@@ -70,13 +71,23 @@ function finish(){
  status.innerHTML='<h2>'+r.title+'</h2><p>'+r.reason+'</p>'+
  (r.score==null?'':'<p>Landung · '+r.score+'/100</p><p>Sinken '+Math.round(-r.vs)+' Fuß/min · '+Math.round(r.ias)+' Knoten</p><p>'+Math.round(Math.abs(r.right))+' m von der Mitte · '+Math.round(r.along)+' m nach Bahnbeginn</p>')+
  '<button id="end">Zum Menü</button><button id="again">Neu starten</button><button id="rewind">30 s zurück</button>'
- $('end').onclick=home;$('again').onclick=()=>start(g.task);$('rewind').onclick=rewind;status.showModal()
+ $('end').onclick=home;$('again').onclick=()=>start(g.original||g.task);$('rewind').onclick=rewind;status.showModal()
 }
 status.oncancel=e=>{e.preventDefault();if(!loading){if(g?.paused)pause();else status.close()}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&g&&!g.paused)pause()})
 function draw(delta){
  const {P,task,env}=g,l=F.head,eye=qrot(P.q,-.53,1.45,-13.9)
+ const out=!!g.outside;W.outside=out;F.layer.style.visibility=out?'hidden':'visible'
+ const M=g.M,way=M?.route&&P.onGround&&!P.towed&&(M.phase==='in'?M.clear.stand:M.clear.taxi)?M.route:null
+ if(way!==trail){trail=way;const l=[];if(way)for(let s=0;s<way.len;s+=15){const q=at(way,s);l.push([q.x,q.z])}W.guide(l)}
+ W.own(out?P:null,out&&g.S.lights())
  W.day=task.day||170;W.hour=env.clock();W.sun.copy(sunVector(W.day,W.hour))
+ if(out){
+  const v=ui.orbit,h=(P.hdg+v.yaw)*Math.PI/180,p=v.pitch*Math.PI/180,pos=[P.pos[0]-Math.sin(h)*Math.cos(p)*v.d,P.pos[1]+2+Math.sin(p)*v.d,P.pos[2]+Math.cos(h)*Math.cos(p)*v.d]
+  pos[1]=Math.max(pos[1],env.ground(pos[0],pos[2])+1.5)
+  const q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(new T.Vector3(...pos),new T.Vector3(P.pos[0],P.pos[1]+1,P.pos[2]),new T.Vector3(0,1,0)))
+  W.update(delta,pos,q.toArray(),48,P.vel);W.render();perf.sample(delta);return
+ }
  if(F.current.n==='c'||F.current.n==='d')R.clear()
  else{
  W.update(delta,P.pos.map((v,i)=>v+eye[i]),qmul(P.q,l.toArray()),F.camera.fov,P.vel)

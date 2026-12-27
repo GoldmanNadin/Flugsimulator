@@ -27,7 +27,10 @@ export function buildPlane(env) { // env: ground(x,z) → m, wind(dt,…) → [x
     eng: [0, 1].map(() => ({ n1: 0, n2: 0, egt: 15, ff: 0, on: false, fail: false, sev: false, thrust: 0, cmd: 0, rev: 0 })),
     auto: null,            // Vorgaben des Autopiloten: { roll, nz } oder { roll, vs }
     athr: null,            // Schubvorgabe der automatischen Schubregelung, 0…1 über Leerlauf
-    floor: false, assist: { yaw: true }, hydraulics: 1, ice: 0, dead: null, hits: [], strike: null, touch: null,
+    floor: false, assist: { yaw: true }, hydraulics: 1, ice: 0, iceE: [0, 0], aiE: [0, 0],
+    tos: null, flex: null, // eingegebene Startgeschwindigkeiten { v1, vr, v2 } und Schubstufe für den Start mit weniger Schub
+    towed: null,           // Schlepper: { v (m/s, rückwärts negativ), w (Drehrate rad/s) }
+    fuel0: 6000, dead: null, hits: [], strike: null, touch: null,
   };
   const S = A320; let hold = null, gearM = [0, 0, 0], sinkRef = 0, flareRef = null, flareT = 0, lastVs = 0;
   P.memory = v => v ? ([hold,gearM,sinkRef,flareRef,flareT,lastVs] = v) : [hold,gearM,sinkRef,flareRef,flareT,lastVs];
@@ -39,11 +42,11 @@ export function buildPlane(env) { // env: ground(x,z) → m, wind(dt,…) → [x
   P.speeds = () => { // Richtgeschwindigkeiten für das aktuelle Gewicht in kt
     const W = P.mass() * G, vs = (i) => sqrt((2 * W) / (1.225 * S.S * CONF.max[i])) / KT, i = P.confIndex();
     return { vs1g: vs(i), vls: P.flapLever === 0 ? 1.28 * vs(0) : 1.23 * vs(i), dot: 1.33 * vs(0) + 3, s: 1.23 * vs(0), f: 1.22 * vs(3) + 4, vref: 1.23 * vs(5), vapp: 1.23 * vs(5) + 5,
-      vr: 1.13 * vs(2) - 1, v2: 1.13 * vs(2) + 4, v1: 1.13 * vs(2) - 4, vfe: S.vfe[i], max: Math.min(S.vmo, S.vfe[i], P.gearLever ? S.vle : 999) };
+      vr: P.tos?.vr ?? 1.13 * vs(2) - 1, v2: P.tos?.v2 ?? 1.13 * vs(2) + 4, v1: P.tos?.v1 ?? 1.13 * vs(2) - 4, vfe: S.vfe[i], max: Math.min(S.vmo, S.vfe[i], P.gearLever ? S.vle : 999) };
   };
 
   P.place = ({ x, z, alt, hdg, ias = 0, gamma = 0, flaps = 0, gear = 0, roll = 0, engines = true, fuel }) => { // ausgetrimmt an einen Ort setzen; alt in m über Meer, null = am Boden
-    if (fuel != null) P.fuel = fuel; P.w = [0, 0, 0]; P.dead = P.strike = P.touch = hold = flareRef = null; P.hits = []; P.spoil = P.brakeLever = 0; P.stick.x = P.stick.y = P.pedal = P.tiller = 0; P.brakes = [0, 0]; P.auto = P.athr = null; P.floor = false; P.law = 'normal'; P.time = 0;
+    if (fuel != null) P.fuel = fuel; P.fuel0 = P.fuel; P.tos = P.flex = P.towed = null; P.iceE = [0, 0]; P.trim = 0; P.w = [0, 0, 0]; P.dead = P.strike = P.touch = hold = flareRef = null; P.hits = []; P.spoil = P.brakeLever = 0; P.stick.x = P.stick.y = P.pedal = P.tiller = 0; P.brakes = [0, 0]; P.auto = P.athr = null; P.floor = false; P.law = 'normal'; P.time = 0;
     P.flapLever = flaps; P.oneF = true; P.conf = P.flap = P.confIndex(); P.gearLever = P.gear = gear; gearM = [0, 0, 0];
     for (const e of P.eng) Object.assign(e, { on: engines, fail: false, sev: false, n1: engines ? 19.5 : 0, n2: engines ? 60 : 0, egt: engines ? 420 : 15, rev: 0, cmd: 0, start: 0 });
     if (alt == null) { const g = env.ground(x, z); P.pos = [x, g + 3.12, z]; P.vel = [0, 0, 0]; P.q = fromEuler(hdg * RAD, -0.002, 0); P.lever = [0, 0]; P.ground = [true, true, true]; P.onGround = true; P.air = false; }
@@ -75,13 +78,13 @@ export function buildPlane(env) { // env: ground(x,z) → m, wind(dt,…) → [x
     for (let i = 0; i < 2; i++) {
       const e = P.eng[i], idle = idleN1(air, ias), run = e.on && !e.fail; let goal = 0;
       let l = P.lever[i]; if (P.floor) l = 1; else if (P.athr != null && l > 0.02) l = clamp(P.athr, 0, Math.max(0, l));
-      const rev = P.lever[i] < 0; e.cmd = l;
+      if (P.flex && l > 0.925 && l < 0.99) l = P.flex; const rev = P.lever[i] < 0; e.cmd = l;
       if (run) goal = rev ? idle + clamp(-P.lever[i], 0, 1) * (70 - idle) : idle + clamp(l, 0, 1) * (N1TOGA - idle); else goal = Math.min(ias * 0.055, 14);
       e.rev = toward(e.rev, rev && P.onGround ? 1 : 0, dt / 1.8); if (rev && e.rev < 0.9) goal = Math.min(goal, idle + 4);
       const up = run ? table([0, 20, 35, 60, 90], [1.5, 3.2, 6.5, 15, 18], e.n1) : 0.6, down = run ? table([0, 25, 50, 90], [2, 5, 11, 16], e.n1) : 3 + e.n1 * 0.16;
       if (!e.starting) e.n1 += clamp((goal - e.n1) * 1.7, -down, up) * dt;
       const n = e.n1 / N1TOGA, max = maxThrust(air, m), ram = 370 * m * (air.rho / 1.225) * 55; // Staudruckwiderstand im Leerlauf
-      const t = run || e.n1 > 15 ? max * pow(n, 2.4) * (run ? 1 : 0) : 0; e.thrust = lerp(t, -0.42 * max * pow(n, 2.2) * smooth(15, 60, ias), e.rev) - ram * (1 - n) * (e.rev ? 0 : 1);
+      const t = run || e.n1 > 15 ? max * pow(n, 2.4) * (run ? (1 - P.iceE[i] * 0.4) * (P.aiE[i] ? 0.97 : 1) : 0) : 0; e.thrust = lerp(t, -0.42 * max * pow(n, 2.2) * smooth(15, 60, ias), e.rev) - ram * (1 - n) * (e.rev ? 0 : 1);
       if (!e.starting) { e.n2 += ((run ? 58.5 + clamp((e.n1 - 19) / 69, 0, 1.1) * 38 : e.n1 * 1.6) - e.n2) * Math.min(1, dt * 1.2); e.egt += ((run ? 430 + n * n * 480 : air.T - 273 + e.n1 * 6) - e.egt) * Math.min(1, dt * (run ? 0.5 : 0.05)); }
       e.ff = run ? 0.075 + 7.6e-6 * (1 + 0.9 * m) * sqrt(air.T / 288) * Math.max(0, t) : 0; if (e.starting) e.ff = e.starting.ff || 0;
       if (P.fuel <= 0) e.on = false; else P.fuel = Math.max(0, P.fuel - e.ff * dt);
@@ -102,6 +105,7 @@ export function buildPlane(env) { // env: ground(x,z) → m, wind(dt,…) → [x
     const inv = qinv(P.q), rel = qrot(inv, P.vel[0] - wind[0], P.vel[1] - wind[1], P.vel[2] - wind[2]), u = -rel[2], v = rel[0], wd = -rel[1], V = Math.max(hypot(u, v, wd), 0.5);
     const a = V > 8 ? atan2(wd, Math.max(u, 1)) : 0, beta = V > 8 ? asin(clamp(v / V, -1, 1)) : 0, m = V / air.a, q = 0.5 * air.rho * V * V, qS = q * S.S, ias = casFrom(V, air) / KT, e = euler(P.q), [p, r2, r] = P.w;
     engines(dt, air, ias, m);
+    if (P.towed) { tow(dt, gnd); return; }
     // Klappen, Fahrwerk und Störklappen laufen mit echter Geschwindigkeit
     if (P.flapLever === 1) { if (ias < 100 || P.flapLever > 1) P.oneF = true; else if (ias > 210) P.oneF = false; } else if (P.flapLever === 0) P.oneF = ias < 100 && P.onGround; else P.oneF = true;
     P.flap = toward(P.flap, P.hydraulics ? P.confIndex() : P.flap, dt / 5.5); P.gear = toward(P.gear, P.gearLever && !P.onGround || P.onGround ? 1 : P.hydraulics ? P.gearLever : P.gear, dt / 11);
@@ -148,11 +152,12 @@ export function buildPlane(env) { // env: ground(x,z) → m, wind(dt,…) → [x
     const Ma = q * S.S * S.c * (-1.15 * (a - 0.045) - 26 * qh + table([0, 1, 2, 3, 4, 5], CONF.cm, P.flap) * 0.4 - sep * 0.25 + 1.4 * P.trim * RAD) + (Tl + Tr) * 1.0 + gearM[1];
     const La = qS * S.b * (-0.13 * beta - 0.46 * ph + 0.14 * rh + sep * 0.05 * sin(P.time * 1.7)) + gearM[0], Na = qS * S.b * (0.15 * beta - 0.23 * rh - 0.045 * ph) + (Tl - Tr) * S.arm + gearM[2];
     const lim = (v2, k) => clamp(v2, -k, k), slew = (key, goal, rate) => (P.ctl[key] = toward(P.ctl[key], goal, rate * dt));
-    const de = slew('de', ias < 45 ? st.y * 25 * RAD : clamp((S.I[1] * 3.2 * (qc - r2) - Ma) / (q * S.S * S.c * 1.65 + 1), -17 * RAD, 30 * RAD) * eff, 0.7), da = slew('da', lim((S.I[0] * 2.6 * (pc - p) - La) / (qS * S.b * 0.115 + 1), 25 * RAD) * eff, 0.8);
+    const raw = P.law === 'direct' && !auto, off = P.law === 'mech'; // Direct Law: Stick wirkt direkt auf die Ruder. Mechanisch: nur noch Trimmrad und Pedale.
+    const de = slew('de', off ? 0 : raw ? st.y * (0.35 + 0.65 * abs(st.y)) * (st.y > 0 ? 30 : 17) * RAD * smooth(420, 130, ias) * eff : ias < 45 ? st.y * 25 * RAD : clamp((S.I[1] * 3.2 * (qc - r2) - Ma) / (q * S.S * S.c * 1.65 + 1), -17 * RAD, 30 * RAD) * eff, 0.7), da = slew('da', off ? 0 : raw ? st.x * 14 * RAD * smooth(360, 120, ias) * eff : lim((S.I[0] * 2.6 * (pc - p) - La) / (qS * S.b * 0.115 + 1), 25 * RAD) * eff, 0.8);
     const yawLimit = P.assist.yaw || auto ? 25 : 5, damp = (S.I[2] * (1.2 * (rc - r) + 0.5 * (beta - betaGoal)) - Na) / (qS * S.b * 0.14 + 1);
-    let drGoal; if (main) drGoal = ped * 25 * RAD + (P.assist.yaw || auto ? lim(-(Tl - Tr) * S.arm / (qS * S.b * 0.14 + 1e4), 20 * RAD) * smooth(40, 90, ias) : 0); else drGoal = lim(damp, yawLimit * RAD) + (yawLimit < 10 ? ped * lerp(25, 6, smooth(160, 300, ias)) * RAD : 0);
+    let drGoal; if (main) drGoal = ped * 25 * RAD + (P.assist.yaw || auto ? lim(-(Tl - Tr) * S.arm / (qS * S.b * 0.14 + 1e4), 20 * RAD) * smooth(40, 90, ias) : 0); else if (P.noFac || off) drGoal = ped * lerp(22, 6, smooth(160, 300, ias)) * RAD; else drGoal = lim(damp, yawLimit * RAD) + (yawLimit < 10 ? ped * lerp(25, 6, smooth(160, 300, ias)) * RAD : 0);
     const dr = slew('dr', lim(drGoal, 27 * RAD) * eff, 0.6);
-    P.trim += clamp(de / RAD * 0.12, -0.3, 0.3) * dt * (P.onGround ? 0 : 1); P.trim = clamp(P.trim, -4, 13.5);
+    if (!raw && !off) P.trim += clamp(de / RAD * 0.12, -0.3, 0.3) * dt * (P.onGround ? 0 : 1); P.trim = clamp(P.trim, -4, 13.5);
     const M = Ma + q * S.S * S.c * 1.65 * de, Lm = La + qS * S.b * (0.115 * da + 0.012 * dr), N = Na + qS * S.b * (0.14 * dr + 0.004 * da);
     // Luftkräfte in Körperachsen (vorn, rechts, unten)
     const Y = qS * (-0.85 * beta + 0.2 * dr), ca = cos(a), sa = sin(a), Ff = -D * ca + L * sa + Tl + Tr, Fr = Y - D * sin(beta), Fd = -D * sa - L * ca;
@@ -164,6 +169,10 @@ export function buildPlane(env) { // env: ground(x,z) → m, wind(dt,…) → [x
     const [Ix, Iy, Iz] = S.I; P.w[0] += ((Lm + (Iy - Iz) * r2 * r) / Ix) * dt; P.w[1] += ((M + (Iz - Ix) * p * r) / Iy) * dt; P.w[2] += ((N + (Ix - Iy) * p * r2) / Iz) * dt;
     const o = [P.w[1] * dt / 2, -P.w[2] * dt / 2, -P.w[0] * dt / 2], dq = [o[0], o[1], o[2], 1]; P.q = qmul(P.q, dq); const nrm = hypot(...P.q); for (let i = 0; i < 4; i++) P.q[i] /= nrm;
     P.time += dt;
+  }
+
+  function tow(dt, gnd) { // am Schlepper: das Bugrad führt, das Flugzeug folgt genau
+    const { v, w } = P.towed, h = euler(P.q).hdg + w * dt; P.q = fromEuler(h, -0.002, 0); P.vel = [sin(h) * v, 0, -cos(h) * v]; P.pos = [P.pos[0] + P.vel[0] * dt, gnd + 3.12, P.pos[2] + P.vel[2] * dt]; P.w = [0, 0, w]; P.acc = [0, 0, 0]; P.nz = 1; P.ground = [true, true, true]; P.onGround = true; P.air = false; lastVs = 0; P.time += dt;
   }
 
   function wheels(dt, F, gs, e) {

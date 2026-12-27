@@ -6,7 +6,7 @@ export const DET = { idle: 0, clb: 0.88, flx: 0.94, toga: 1 };
 
 export function buildAuto(P, env) {
   const A = {
-    ap: false, athr: false, athrArmed: false, fd: true, lat: null, vert: null, latArm: null, vertArm: [], thr: '', phase: 'preflight', route: null, i: 1, rwy: null, app: false, landMode: false,
+    ap: false, ap1: false, ap2: false, exped: false, athr: false, athrArmed: false, fd: true, lat: null, vert: null, latArm: null, vertArm: [], thr: '', phase: 'preflight', route: null, i: 1, rwy: null, app: false, landMode: false,
     fcu: { spd: null, hdg: null, alt: 5000, vs: null, std: false, qnh: 1013 }, // null = vom Rechner geführt (Punkt-Anzeige)
     guid: { roll: 0, gamma: 0 }, target: 0, v: null, dev: null, note: null, off: 0, decel: 17 * NM, todo: null, dh: 200, toga: false, energy: 0, box: [0, 0],
   };
@@ -19,8 +19,11 @@ export function buildAuto(P, env) {
   A.direct = (i) => { const l = A.route?.legs; if (!l || !l[i]) return; l[i - 1] = { ...(l[i - 1] || {}), name: 'T-P', x: P.pos[0], z: P.pos[2], alt: undefined, dep: false, rwy: null, pa: l[i - 1]?.pa ?? A.route.cruise }; l[i].d = dist(P.pos[0], P.pos[2], l[i].x, l[i].z); A.i = i; if (A.fcu.hdg == null) A.lat = 'NAV'; };
 
   // ---- Bedienung ----
-  A.apOn = () => { if (P.ra < 100 || !P.air) return say('Autopilot geht erst ab 100 Fuss über Grund'), false; if (abs(P.roll) > 45 || P.stall) return say('Erst das Flugzeug beruhigen'), false; if (A.off) return false; A.ap = true; if (!A.lat) A.pullHdg(A.magHdg()); if (!A.vert) A.pullVs(Math.round(P.vs / 100) * 100); return true; };
-  A.apOff = (why) => { if (A.ap) { A.ap = false; P.auto = null; A.lost = why ? { why, t: P.time } : { t: P.time }; } };
+  A.apOn = (n = 1) => { if (A.ap) { // Zweiter Autopilot nur im Anflug zusammen mit dem ersten, sonst wechselt die Führung
+    if (A.app) A.ap1 = A.ap2 = true; else { A.ap1 = n === 1; A.ap2 = n === 2; } return true; } if (P.ra < 100 || !P.air) return say('Autopilot geht erst ab 100 Fuss über Grund'), false; if (abs(P.roll) > 45 || P.stall) return say('Erst das Flugzeug beruhigen'), false; if (A.off) return false; A.ap = true; A.ap1 = n === 1; A.ap2 = n === 2; if (!A.lat) A.pullHdg(A.magHdg()); if (!A.vert) A.pullVs(Math.round(P.vs / 100) * 100); return true; };
+  A.apOff = (why) => { A.ap1 = A.ap2 = false; if (A.ap) { A.ap = false; P.auto = null; A.lost = why ? { why, t: P.time } : { t: P.time }; } };
+  A.apKey = (n) => { if (!A.ap) return A.apOn(n); if (A['ap' + n]) { if (A.ap1 && A.ap2) A['ap' + n] = false; else A.apOff(); } else A.apOn(n); };
+  A.expedite = () => { if (A.exped) { A.exped = false; return; } if (!P.air || abs(A.fcu.alt - A.indicated()) < 800) return say('EXPED: erst eine andere Höhe einstellen'); A.pullAlt(); A.exped = true; }; // so steil wie möglich zur gewählten Höhe
   A.athrOn = () => { A.athr = true; A.athrArmed = false; A.lever = P.leverFor ? clamp(P.leverFor(P.eng[0].n1), 0, 1) : 0.4; }; A.athrOff = () => { if (A.athr) A.athrLost = P.time; A.athr = A.athrArmed = false; P.athr = null; };
   A.pullHdg = (h) => { A.fcu.hdg = Math.round((h ?? A.magHdg()) % 360); A.lat = 'HDG'; A.latArm = A.app ? 'LOC' : null; };
   A.pushHdg = () => { if (!A.route) return say('Keine Strecke geladen'); A.fcu.hdg = null; if (P.air) { if (P.ra > 30) A.lat = 'NAV'; } else A.latArm = 'NAV'; };
@@ -69,7 +72,8 @@ export function buildAuto(P, env) {
         if ((A.phase === 'cruise' || A.phase === 'climb') && A.vert?.includes('DES')) A.phase = 'descent'; A.decel = (A.faf || 9 * NM) + 8 * NM; if (A.phase === 'descent' && A.left < A.decel) A.phase = 'approach';
       }
     } else if (!R && P.air && A.phase === 'climb' && A.vert === 'ALT') A.phase = 'cruise';
-    A.target = A.fcu.spd ?? managed(); const d = A.rwy ? (A.dev = deviation(A.rwy, ...P.pos)) : (A.dev = null);
+    if (A.exped && (!/^OP/.test(A.vert || '') || !(A.ap || A.fd))) A.exped = false; if (!A.ap) A.ap1 = A.ap2 = false; else if (!A.ap1 && !A.ap2) A.ap1 = true;
+    A.target = A.exped ? (A.vert === 'OP CLB' ? v.dot : Math.min(330, v.max - 12)) : A.fcu.spd ?? managed(); const d = A.rwy ? (A.dev = deviation(A.rwy, ...P.pos)) : (A.dev = null);
     // Leitstrahl einfangen
     if (A.app && d) {
       const ang = diff(P.track, A.rwy.brg); if (A.latArm === 'LOC' && abs(d.loc) < 2.4 && abs(ang) < 115 && d.d > 1500) { const close = (P.gs * KT * abs(sin(ang * RAD))) * 14; if (abs(d.xtk) < Math.max(close, 160)) { A.lat = 'LOC*'; A.latArm = null; } }

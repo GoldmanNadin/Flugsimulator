@@ -4,7 +4,7 @@ import { DET } from './auto.js';
 export const FLAPS = ['0', '1', '2', '3', 'FULL'];
 
 export function buildCopilot(P, A) {
-  const C = { help: { flaps: true, gear: true, levers: false, fcu: true, fly: false }, said: null, moves: [], lever: null };
+  const C = { limit: null, help: { flaps: true, gear: true, levers: false, fcu: true, fly: false }, said: null, moves: [], lever: null };
   const say = (t, key) => { if (C.lastKey === key) return; C.lastKey = key; C.said = { t, at: P.time, key }; C.moves.push(t); };
   const flap = (n) => { if (P.flapLever !== n) { P.flapLever = n; say(n > (C.last ?? 0) ? `Klappen ${FLAPS[n]}` : n ? `Klappen auf ${FLAPS[n]} einfahren` : 'Klappen eingefahren', 'flap' + n + A.phase); C.last = n; C.wait = P.time + 4; } };
   C.levers = (v) => { C.lever = v; };
@@ -26,8 +26,9 @@ export function buildCopilot(P, A) {
     }
     if (all && P.air && P.flapLever < 4 && !P.floor) { const fast = P.ias > A.target + 14 && (A.vert === 'DES' || A.vert?.startsWith('G/S') || app) || (A.vert === 'DES' && (A.vdev || 0) > 500); if (fast && P.brakeLever === 0) { P.brakeLever = P.ias > 230 ? 1 : 0.5; say('Bremsklappen', 'sb' + A.phase); } else if (!fast && P.brakeLever && P.ias < A.target + 5) { P.brakeLever = 0; } } else if (all && P.air) P.brakeLever = 0;
     if ((H.fcu || all) && A.route && P.air) {
-      if (A.phase === 'cruise' && A.tod != null && A.tod < 3 * NM && A.route.to) { const faf = A.route.legs.find((l) => l.star)?.alt ?? 5000, low = A.route.legs.filter((l) => l.star).at(-1)?.alt ?? faf; A.fcu.alt = low; A.pushAlt(); say(`Sinkflug auf ${low} Fuss`, 'des'); }
-      if (A.vert === 'ALT' && A.phase === 'climb' && A.fcu.alt < A.route.cruise && A.fcu.vs == null) { A.fcu.alt = A.route.cruise; A.pushAlt(); say(`Weiter steigen auf ${A.route.cruise} Fuss`, 'climb' + A.route.cruise); }
+      const top = Math.min(A.route.cruise, C.limit ?? 1e5); // höher nur mit Freigabe
+      if (A.phase === 'cruise' && A.tod != null && A.tod < 3 * NM && A.route.to) { const faf = A.route.legs.find((l) => l.star)?.alt ?? 5000, low = Math.max(A.route.legs.filter((l) => l.star).at(-1)?.alt ?? faf, A.phase === 'cruise' && C.limit != null ? C.limit : 0); A.fcu.alt = low; A.pushAlt(); say(`Sinkflug auf ${low} Fuss`, 'des'); }
+      if (A.vert === 'ALT' && A.phase === 'climb' && A.fcu.alt < top && A.fcu.vs == null) { A.fcu.alt = top; A.pushAlt(); say(`Weiter steigen auf ${top} Fuss`, 'climb' + top); }
       if (app && !A.app && A.rwy?.ils && left < A.faf + 7 * NM && (A.ap || A.fd) && A.fcu.hdg == null && P.ra > 1200 && A.i >= A.route.legs.length - 2 - (left < A.faf + 5 * NM ? 1 : 0)) { A.appr(); say('Anflug scharf geschaltet', 'appr'); }
       const std = A.indicated() > 5400 && P.vs > 0 && !A.fcu.std, low = A.indicated() < 7000 && P.vs < 0 && A.fcu.std; if (std) { A.fcu.std = true; say('Höhenmesser auf Standard', 'std'); } if (low) { A.fcu.std = false; say(`Höhenmesser auf ${A.fcu.qnh}`, 'qnh'); }
     }

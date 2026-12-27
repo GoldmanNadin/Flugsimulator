@@ -31,8 +31,10 @@ export function audio(cfg){
   if(!P.touch&&P.onGround)for(const [key,kt] of [['hundert',100],['v1',v.v1],['rot',v.vr]]){
    if(P.ias>=kt&&!g.flags[key]){g.flags[key]=true;announce(LINES.kopilot[key],true)}
   }
-  if(task.ready&&!g.flags.tower&&g.t>3){g.flags.tower=1;announce(LINES.turm.start,false)}
-  if(A.phase==='approach'&&P.ra<1500&&!g.flags.land&&P.air){
+  const radio=g.M?.rad.last
+  if(radio&&radio.n!==g.flags.radio){g.flags.radio=radio.n;if(radio.at>P.time-2)say(radio.t,true)}
+  if(!g.M&&task.ready&&!g.flags.tower&&g.t>3){g.flags.tower=1;announce(LINES.turm.start,false)}
+  if(!g.M&&A.phase==='approach'&&P.ra<1500&&!g.flags.land&&P.air){
    g.flags.land=1;announce(LINES.turm[task.id==='s6'?'nebel':task.id==='s11'?'regen':task.id==='s5'?'wind':'land'],false)
   }
   for(const id of S.calls.splice(0)){

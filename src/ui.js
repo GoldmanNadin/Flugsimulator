@@ -1,12 +1,14 @@
 import {LESSONS,SCENES,SKY} from './schule.js'
-import {PREFER,runway,buildRoute} from './nav.js'
+import {runway,buildRoute,ends} from './nav.js'
+import {CITY as names,suggest} from './flug.js'
+import {fuelPlan,takeoff,weights,headwind,crosswind,LIMIT} from './beladung.js'
+import {CHECKS,status as checkStatus} from './checks.js'
 import {ahead} from './geo.js'
 import {clamp,NM,RAD,qrot} from './math.js'
 import {Vector3} from 'three'
 const $=id=>document.getElementById(id)
 const read=id=>{try{return localStorage.getItem('flug.'+id)}catch{return null}}
-const names={EDDM:'München',LSZH:'Zürich',LOWS:'Salzburg',LOWI:'Innsbruck',EDNY:'Friedrichshafen'}
-const views={vorn:'Captain',mitte:'Cockpit',instrumente:'Anzeigen',fcu:'Autopilot',mcdu:'Rechner',decke:'Decke',konsole:'Konsole',links:'Links',rechts:'Rechts'}
+const views={vorn:'Captain',mitte:'Cockpit',instrumente:'Anzeigen',fcu:'Autopilot',mcdu:'Rechner',decke:'Decke',konsole:'Konsole',links:'Links',rechts:'Rechts',aussen:'Außen'}
 const screens={pfd:'Fluglage, Tempo und Höhe',nd:'Karte und Flugweg',ewd:'Triebwerke und Warnungen',sd:'Bordsysteme',isis:'Ersatzanzeige',mcdu:'Flugrechner',clock:'Uhr'}
 const options=(values,v)=>Object.entries(values).map(([id,t])=>'<option value="'+id+'" '+(id===v?'selected':'')+'>'+t+'</option>').join('')
 function button(parent,id,label,fn){
@@ -14,10 +16,11 @@ function button(parent,id,label,fn){
 }
 export function buildUI({I,start,pause,rewind,speed,airports,resize}){
  let tab=0,g,F,K,step,mark
- const cfg={units:true,stick:true,buttons:true,sound:true,speech:true,quality:'auto'}
+ const cfg={units:false,stick:true,buttons:true,sound:true,speech:true,quality:'auto'}
  try{Object.assign(cfg,JSON.parse(read('cfg')||'{}'))}catch{}
  const save=()=>{try{localStorage.setItem('flug.cfg',JSON.stringify(cfg))}catch{}}
- const out={menu,cfg,begin,update}
+ const out={menu,cfg,begin,update,orbit:{yaw:25,pitch:12,d:52}}
+ const look=id=>{g.outside=id==='aussen';if(!g.outside)F.go(id)}
  function menu(){
   g=null
   $('tabs').replaceChildren()
@@ -57,28 +60,50 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   button('status','cancel','Zurück',()=>$('status').close())
  }
  function free(el){
-  el.innerHTML='<small>Flugplan · A320neo</small><h1>Freier Flug</h1><fieldset><label>Abflug<select id="from">'+options(names,'EDDM')+'</select></label><label>Ziel<select id="to">'+options(names,'LSZH')+'</select></label><label id="detour">Alpenrunde · ca. 93 Minuten<input type="checkbox" id="scenic"></label><label>Tageszeit<select id="hour">'+options({6:'Morgens',13:'Mittags',18.5:'Abends',23:'Nachts'},'18.5')+'</select></label><label>Wetter<select id="weather">'+options({klar:'Klar',wolkig:'Einige Wolken',bedeckt:'Bedeckt',regen:'Regen',nebel:'Nebel',gewitter:'Gewitter'},'wolkig')+'</select></label><label>Aufgaben<select id="crew">'+options({team:'Kapitän mit Copilot',solo:'Alles selbst bedienen'},'team')+'</select></label><p id="route"></p><button class="primary" id="depart">Flug starten →</button></fieldset><p class="muted">Du startest auf der Bahn. Der Copilot bedient im Team Klappen, Fahrwerk und die Höhenwahl. Du steuerst und regelst den Schub.</p>'
-  function plan(){
-   const a=$('from').value,b=$('to').value
-   const rw=(ap,key)=>runway(airports.find(p=>p.id===ap),PREFER[ap][key][0])
-   $('detour').hidden=a!=='EDDM'||b!=='LSZH'
-   const scenic=!$('detour').hidden&&$('scenic').checked
-   const from=rw(a,'dep'),to=rw(b,'arr'),r=buildRoute({from,to,scenic})
-   $('route').textContent=a===b?'Bitte zwei verschiedene Orte wählen.':a+' · Bahn '+from.name+' → '+b+' · Bahn '+to.name+' · '+Math.round(r.len/1000)+' km · Echtzeit'
-   $('depart').disabled=a===b
-   $('depart').onclick=()=>{
-    const team=$('crew').value==='team'
-    start({id:'frei',scenic,title:names[a]+' → '+names[b],from:a+'/'+from.name,to:b+'/'+to.name,at:{type:'runway',flaps:1},ready:true,day:100,hour:+$('hour').value,
-     help:{gear:team,flaps:team,fcu:team},w:{...LESSONS[0].w,...SKY[$('weather').value]},free:true,
-     steps:[{t:'Parkbremse lösen, dann Vollgas. Halte die Maschine mit den Pedalen auf der Bahn.',ok:({P})=>!P.parking&&P.lever[0]>.93,c:'parking',k:'P, dann W halten'},
-     {t:'Bei der angezeigten Startgeschwindigkeit vorsichtig ziehen und die Nase etwa 12° anheben.',ok:({P})=>P.air&&P.ra>400,k:'Pfeil nach unten'},
-     {t:'Du fliegst. Mit AP 1 folgst du dem Flugplan. Ab 1.500 Fuß über Grund Schub auf CL zurücknehmen.',c:'ap1',ok:({P})=>P.ra>1500&&P.lever[0]<=.9}]})
+  const pick=(id,label,opts,v)=>'<label>'+label+'<select id="'+id+'">'+options(opts,v)+'</select></label>'
+  const slide=(id,label,min,max,step,v)=>'<label>'+label+'<span class="slide"><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'"><output id="'+id+'V"></output></span></label>'
+  el.innerHTML='<small>Flugplan · A320neo</small><h1>Freier Flug</h1><div class="plan"><fieldset><legend>Strecke</legend>'+pick('from','Abflug',names,'EDDM')+pick('to','Ziel',names,'LSZH')+'<label id="detour">Alpenrunde · ca. 93 Minuten<input type="checkbox" id="scenic"></label>'+pick('place','Beginn',{stand:'Parkposition, Strom läuft',cold:'Parkposition, alles aus',runway:'Auf der Startbahn'},'stand')+pick('rwyDep','Startbahn',{},'')+pick('rwyArr','Landebahn',{},'')+pick('hour','Tageszeit',{6:'Morgens',13:'Mittags',18.5:'Abends',23:'Nachts'},'13')+'</fieldset><fieldset><legend>Wetter</legend>'+pick('weather','Wetter',{klar:'Klar',wolkig:'Einige Wolken',bedeckt:'Bedeckt',regen:'Regen',nebel:'Nebel',gewitter:'Gewitter',schnee:'Schnee'},'wolkig')+slide('windDir','Wind aus',10,360,10,260)+slide('windKt','Windstärke',0,38,1,7)+slide('windGust','Böen dazu',0,20,1,0)+'<p class="muted" id="windInfo"></p></fieldset><fieldset><legend>Beladung</legend>'+slide('pax','Passagiere',0,180,1,150)+slide('cargo','Fracht',0,9000,100,1500)+slide('fuel','Treibstoff',2000,18600,100,6000)+'<button id="fuelAuto">Treibstoff passend berechnen</button><p class="muted" id="loadInfo"></p></fieldset><fieldset><legend>An Bord</legend>'+pick('crew','Aufgaben',{team:'Kapitän mit Copilot',solo:'Alles selbst bedienen'},'team')+pick('radio','Funk',{an:'Mit Freigaben',aus:'Ohne Funk'},'an')+pick('others','Andere Flugzeuge',{an:'Ja',aus:'Nein'},'an')+pick('faults','Pannen',{aus:'Keine',an:'Eine Überraschung'},'aus')+'</fieldset></div><p id="route"></p><p id="planError" class="bad"></p><button class="primary" id="depart">Flug starten →</button>'
+  const ap=id=>airports.find(p=>p.id===id);let auto=true
+  function rwys(){ // Bahnen passend zum Wind vorschlagen
+   for(const [id,sel,kind] of [['rwyDep','from','dep'],['rwyArr','to','arr']]){
+    const a=ap($(sel).value),best=suggest(a,kind,wind()).name,old=$(id).dataset.ap===a.id?$(id).value:''
+    $(id).innerHTML=options({'':'Nach Wind: '+best,...Object.fromEntries(ends(a).map(n=>[n+' ',n]))},old);$(id).dataset.ap=a.id
    }
   }
-  $('scenic').onchange=$('from').onchange=$('to').onchange=plan;plan()
+  const wind=()=>({dir:+$('windDir').value,kt:+$('windKt').value,gust:+$('windGust').value?+$('windKt').value+ +$('windGust').value:undefined})
+  function plan(){
+   const a=$('from').value,b=$('to').value,w=wind(),same=a===b
+   for(const [id,u] of [['windDir','°'],['windKt',' Knoten'],['windGust',' Knoten'],['pax',''],['cargo',' kg'],['fuel',' kg']])$(id+'V').textContent=$(id).value+u
+   rwys()
+   const rw=(id,key,kind)=>{const n=$(id).value.trim();return n?runway(ap(key),n):suggest(ap(key),kind,w)}
+   $('detour').hidden=a!=='EDDM'||b!=='LSZH'
+   const scenic=!$('detour').hidden&&$('scenic').checked,from=rw('rwyDep',a,'dep'),to=rw('rwyArr',b,'arr')
+   if(same){$('route').textContent='Bitte zwei verschiedene Orte wählen.';$('depart').disabled=true;return}
+   const r=buildRoute({from,to,scenic}),pax=+$('pax').value,cargo=+$('cargo').value,need=fuelPlan(r.len,weights({pax,cargo,fuel:0}).zfw)
+   if(auto)$('fuel').value=need.block
+   $('fuelV').textContent=$('fuel').value+' kg'
+   const load={pax,cargo,fuel:+$('fuel').value},q=weights(load),W={...LESSONS[0].w,...SKY[$('weather').value]},t=takeoff({mass:q.tow,rwy:from,wind:w,dT:W.dT||0,wet:!!W.wet})
+   const say=(r,n)=>{const h=headwind(r,w),c=Math.abs(crosswind(r,w));return n+' '+r.name+': '+Math.round(Math.abs(h))+' Knoten '+(h<0?'Rückenwind':'Gegenwind')+', '+Math.round(c)+' von der Seite'}
+   $('windInfo').textContent=say(from,'Start')+' · '+say(to,'Landung')
+   $('loadInfo').textContent='Startgewicht '+(q.tow/1000).toFixed(1)+' t von '+LIMIT.mtow/1000+' t · Startstrecke etwa '+t.need+' m, Bahn '+Math.round(from.full)+' m · Mindestens '+need.min+' kg Treibstoff'
+   $('route').textContent=a+' · Bahn '+from.name+' → '+b+' · Bahn '+to.name+' · '+Math.round(r.len/1000)+' km · etwa '+need.time+' Minuten in der Luft'
+   const no=[...q.no];if(load.fuel<need.min)no.push('Zu wenig Treibstoff: mindestens '+need.min+' kg.');if(!t.ok)no.push('Die Startbahn ist für dieses Gewicht zu kurz.')
+   if(q.tow-need.trip>LIMIT.mlw)no.push('Bei der Landung noch zu schwer: höchstens '+LIMIT.mlw+' kg. Weniger tanken oder weniger laden.')
+   if(headwind(from,w)<-15||headwind(to,w)<-10)no.push('Zu viel Rückenwind auf der gewählten Bahn.')
+   $('planError').textContent=no.join(' ');$('depart').disabled=no.length>0
+   $('depart').onclick=()=>{
+    const team=$('crew').value==='team'
+    start({id:'frei',scenic,title:names[a]+' → '+names[b],from:a+'/'+from.name,to:b+'/'+to.name,at:{type:'runway',flaps:1},day:$('weather').value==='schnee'?20:100,hour:+$('hour').value,
+     help:{gear:team,flaps:team,fcu:team},w:{...W,wind:w,aloft:{dir:w.dir+15,kt:w.kt*1.8+8},turb:Math.max(W.turb||0,w.kt/24+(w.gust?.4:0))},free:true,steps:[],
+     flight:{start:$('place').value,radio:$('radio').value==='an',traffic:$('others').value==='an',faults:$('faults').value==='an',load,seed:1+Math.floor(Math.random()*1e6)}})
+   }
+  }
+  for(const id of ['from','to','scenic','place','rwyDep','rwyArr','weather','crew'])$(id).onchange=plan
+  for(const id of ['windDir','windKt','windGust','pax','cargo'])$(id).oninput=plan
+  $('fuel').oninput=()=>{auto=false;plan()};$('fuelAuto').onclick=()=>{auto=true;plan()};plan()
  }
  function legend(){
-  dialog('<small>A320neo · Legende</small><h2>So steuerst du</h2><p>Auf eine freie Stelle klicken und ziehen, um dich umzusehen. Mausrad oder zwei Finger zum Zoomen. Ein Klick vergrößert eine Anzeige. Mit „Captain“ kommst du zurück.</p><p><b>Fliegen</b> · Ziehe den Kreis links nach unten, um die Nase anzuheben. Schiebe ihn nach links oder rechts für eine Kurve. Der Balken daneben regelt den Schub.</p><p><b>Schalten</b> · Anklicken zum Umschalten. Drehknöpfe mit dem Mausrad verstellen. Drücken folgt dem Flugplan, Ziehen übernimmt deinen Wert. Auf dem Handy antippen und die Tasten nutzen.</p><p><b>Anzeige</b> · Blau ist Himmel, Braun Boden. Links Tempo in Knoten, rechts Höhe in Fuß. Auf der Karte folgt dein Flugzeug der grünen Linie. Gelbe Pfeile markieren das Ziel der Aufgabe.</p><p><b>Autopilot</b> · AP 1 hält den Flugweg. SPD ist das Tempo, HDG der Kurs, ALT die Höhe und V/S das Steigen oder Sinken pro Minute. CL ist die Schubstellung für den Steigflug.</p><p>↓ / ↑ Nase heben / senken · ← / → Kurve · Q/E lenken · W/S Schub · R Umkehrschub · B bremsen · P Parkbremse · G Fahrwerk · F / Umschalt+F Klappen · A Autopilot · X Wischer · T Schubregelung · L Landelicht · V Bremsklappen · M Maussteuerung · 1–7 Ansichten · +/− Zeit · Esc Pause</p>')
+  dialog('<small>A320neo · Legende</small><h2>So steuerst du</h2><p>Auf eine freie Stelle klicken und ziehen, um dich umzusehen. Mausrad oder zwei Finger zum Zoomen. Ein Klick vergrößert eine Anzeige. Mit „Captain“ kommst du zurück.</p><p><b>Fliegen</b> · Ziehe den Kreis links nach unten, um die Nase anzuheben. Schiebe ihn nach links oder rechts für eine Kurve. Der Balken daneben regelt den Schub.</p><p><b>Schalten</b> · Anklicken zum Umschalten. Drehknöpfe mit dem Mausrad verstellen. Drücken folgt dem Flugplan, Ziehen übernimmt deinen Wert. Auf dem Handy antippen und die Tasten nutzen.</p><p><b>Anzeige</b> · Blau ist Himmel, Braun Boden. Links Tempo in Knoten, rechts Höhe in Fuß. Auf der Karte folgt dein Flugzeug der grünen Linie. Gelbe Pfeile markieren das Ziel der Aufgabe.</p><p><b>Autopilot</b> · AP 1 hält den Flugweg. SPD ist das Tempo, HDG der Kurs, ALT die Höhe und V/S das Steigen oder Sinken pro Minute. CL ist die Schubstellung für den Steigflug.</p><p>↓ / ↑ Nase heben / senken · ← / → Kurve · Q/E lenken · W/S Schub · R Umkehrschub · B bremsen · P Parkbremse · G Fahrwerk · F / Umschalt+F Klappen · A Autopilot · X Wischer · T Schubregelung · L Landelicht · V Bremsklappen · M Maussteuerung · C Außenansicht · O Copilot rollt · 8, 9, 0 Funk · 1–7 Ansichten · +/− Zeit · Esc Pause</p>')
  }
  function begin(next,k,f){
   g=next;K=k;F=f;step=-1;mark=null
@@ -100,21 +125,23 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
    if(id&&K.find(id)){K.show(id);mark=id}
    else F.go(typeof q?.w==='string'?q.w:'vorn')
   }
+  $('funk').hidden=!g.funk||g.original?.flight.radio===false;$('funk').dataset.n='';$('check').hidden=true;$('check').dataset.k=''
   $('history')?.remove()
   const history=button('detail','history','Bisherige Schritte',()=>{
    dialog('<h2>'+g.task.title+'</h2>'+g.task.steps.slice(0,g.step+1).map((q,i)=>'<p><b>'+(i+1)+'.</b> '+q.t+'</p>').join(''))
   });history.hidden=!g.task.steps.length
   $('show').onclick=g.show;$('help').onclick=()=>g.help()
   $('fold').onclick=()=>{$('detail').hidden=!$('detail').hidden;$('fold').textContent=$('detail').hidden?'+':'−'}
-  $('bar').replaceChildren();$('actions').replaceChildren()
+  $('bar').replaceChildren();$('actions').replaceChildren();g.outside=false
   const bar=(id,t,fn)=>button('bar',id,t,fn)
   bar('pause','Pause',pause);bar('plan','Flugplan',()=>{
    const r=g.A.route
-   dialog('<small>Flugplan</small><h2>'+g.task.title+'</h2><p>'+(g.task.from||'In der Luft')+' → '+(g.task.to||'Übungsgebiet')+'</p><p>'+(r?r.legs.map((l,i)=>i===g.A.i?'<b class="ok">'+l.name+'</b>':l.name).join(' → '):'Freies Üben')+'</p><p>Flugzeit '+Math.floor(g.t/60)+' Minuten</p>')
+   dialog('<small>Flugplan</small><h2>'+g.task.title+'</h2><p>'+(g.task.from||'In der Luft')+' → '+(g.to?g.to.ap+'/'+g.to.name:'Übungsgebiet')+'</p><p>'+(r?r.legs.map((l,i)=>i===g.A.i?'<b class="ok">'+l.name+'</b>':l.name).join(' → '):'Freies Üben')+'</p><p>Flugzeit '+Math.floor(g.t/60)+' Minuten</p>')
   });bar('legend','Legende',legend)
+  if(g.M){bar('checks','Checkliste',()=>{g.showCheck=!g.showCheck;$('check').dataset.k=''});if(!$('funk').hidden)bar('radioB','Funk',()=>$('funk').hidden=!$('funk').hidden)}
   bar('stick','Stick',()=>{$('pad').hidden=$('thr').hidden=!$('pad').hidden})
   bar('buttons','Tasten',()=>$('actions').hidden=!$('actions').hidden)
-  for(const [id,t] of Object.entries(views))bar(id,t,()=>F.go(id))
+  for(const [id,t] of Object.entries(views))bar(id,t,()=>look(id))
   bar('out','−',()=>F.zoom(5));bar('in','+',()=>F.zoom(-5));bar('rate','1×',()=>speed());bar('back','↶ 30 s',rewind)
   bar('sound','Ton',()=>{cfg.sound=!cfg.sound;save();out.audio?.()})
   const act=(id,t,fn)=>button('actions',id,t,fn)
@@ -125,11 +152,13 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
    const b=act(id,t,()=>{}),set=v=>{if(id==='brake')I.brake=v;else I.keys[v?'add':'delete'](id==='pedL'?'KeyQ':'KeyE')}
    b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);set(true)};b.onlostpointercapture=()=>set(false)
   }
+  if(g.M)act('roll','Copilot rollt',()=>g.taxiHelp())
   act('arm','Bremskl.',()=>K.act('splArm'))
   update(g,0)
  }
  function thrust(v){if(g){g.C.lever=null;g.P.lever.fill(clamp(v,g.P.onGround?-1:0,1))}}
  function use(p,d,shift,touch){
+  if(g?.outside)return
   const c=K.pick(p);if(!c)return
   if(touch&&(c.turn||c.pull)){
    dialog('<h2>'+c.n+'</h2><p>'+c.t+'</p><b id="value"></b><br>','Fertig')
@@ -138,9 +167,9 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   }else K.act(c.id,c.push?(d<0?'pull':'push'):'click',d,shift)
  }
  Object.assign(I.on,{
-  zoom:d=>F?.zoom(d),look:(x,y)=>{if(g){F.pan(x,y);g.mem.look+=Math.hypot(x,y)/140}},
-  wheel:(d,b,p)=>{if(!g||g.paused)return;const c=K.pick(p);if(c?.turn)K.act(c.id,'turn',d,b);else F.zoom(-d*2)},
-  grab:p=>{const c=K?.pick(p);if(c?.id==='stick')return {drag:(dy,dx)=>{I.touch={on:true,x:clamp(I.touch.x+dx/46,-1,1),y:clamp(I.touch.y+dy/46,-1,1)}}};return c},
+  zoom:d=>{if(g?.outside)out.orbit.d=clamp(out.orbit.d*(1+d*.02),24,400);else F?.zoom(d)},look:(x,y)=>{if(g){if(g.outside){out.orbit.yaw-=x*.3;out.orbit.pitch=clamp(out.orbit.pitch+y*.25,-20,85)}else F.pan(x,y);g.mem.look+=Math.hypot(x,y)/140}},
+  wheel:(d,b,p)=>{if(!g||g.paused)return;if(g.outside)return out.orbit.d=clamp(out.orbit.d*(1-d*.08),24,400);const c=K.pick(p);if(c?.turn)K.act(c.id,'turn',d,b);else F.zoom(-d*2)},
+  grab:p=>{if(g?.outside)return;const c=K?.pick(p);if(c?.id==='stick')return {drag:(dy,dx)=>{I.touch={on:true,x:clamp(I.touch.x+dx/46,-1,1),y:clamp(I.touch.y+dy/46,-1,1)}}};return c},
   click:use,thrust,push:d=>thrust(g.P.lever[0]+d),up:code=>{if(g&&['KeyW','KeyS'].includes(code))I.snap(g.P)},
   key:(code,shift)=>{
    if(!g||$('status').open)return
@@ -149,13 +178,35 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
    const id={KeyA:'ap1',KeyF:'flaps',KeyG:'gear',KeyP:'parking',KeyX:'wiperL',KeyT:'athr',KeyL:'land',KeyV:'spdbrk'}[code]
    if(id)K.act(id,'click',shift?-1:1)
    if(code==='KeyM')I.mouse=!I.mouse
-   if(/^Digit[1-7]/.test(code))F.go(Object.keys(views)[+code.at(-1)-1])
+   if(code==='KeyC')look(g.outside?'vorn':'aussen')
+   if(code==='KeyO'&&g.M)g.taxiHelp()
+   if(/^Digit[890]/.test(code)&&g.funk)g.funk.pick('890'.indexOf(code.at(-1)))
+   if(/^Digit[1-7]/.test(code))look(Object.keys(views)[+code.at(-1)-1])
    if(['Equal','BracketRight','NumpadAdd','Minus','NumpadSubtract','Slash'].includes(code))speed(['Minus','NumpadSubtract','Slash'].includes(code)?-1:1)
   }
  })
+ function mission(q){ // Funk, Checkliste und Rollhilfe
+  const f=g.funk,o=f.options(),l=f.last,key=(l?.n||0)+o.map(x=>x.k).join('|')
+  if($('funk').dataset.n!==key){
+   $('funk').dataset.n=key
+   const log=f.log.slice(-3);$('funkText').innerHTML='<small>'+(f.station.freq&&/\d/.test(f.station.freq)?f.station.name+' · '+f.station.freq:f.station.name)+'</small>'+(log.map((m,i)=>'<p class="'+(i<log.length-1?'old':'')+'"><b>'+m.who+':</b> '+m.t+'</p>').join('')||'<p class="old">Noch kein Funkspruch.</p>')
+   $('funkKeys').replaceChildren();o.slice(0,3).forEach((x,i)=>{const b=document.createElement('button');b.innerHTML='<kbd>'+'890'[i]+'</kbd> '+x.k;b.onclick=()=>{b.blur();f.pick(i)};$('funkKeys').append(b)})
+  }
+  const id=q?.check||g.showCheck&&g.checkId();$('check').hidden=!id
+  if(id){
+   const list=checkStatus(g,id),k=id+list.map(x=>+x.done).join('')
+   if($('check').dataset.k!==k){
+    $('check').dataset.k=k;$('check').innerHTML='<b>'+CHECKS[id].t+'</b>'
+    for(const x of list){const b=document.createElement('button');b.className=x.done?'done':'';b.innerHTML='<span>'+(x.done?'✓':'○')+' '+x.t+'</span><span>'+x.soll+'</span>';b.onclick=()=>{b.blur();if(!x.done&&K.find(x.c)){look('vorn');K.show(x.c);mark=x.c}};$('check').append(b)}
+   }
+  }
+  const t=g.turnInfo();$('taxi').hidden=!t;if(t)$('taxi').textContent=t
+  const roll=$('btnroll');if(roll){roll.hidden=!(g.P.onGround&&g.M.route);roll.classList.toggle('on',g.M.auto)}
+ }
  function update(next,delta){
   if(g!==next)return
   const {P,A,C,task}=g,q=g.current(),s=$('pointer')
+  if(g.M)mission(q)
   if(step!==g.step){
    step=g.step;mark=null
    $('count').textContent=q?'Schritt '+(step+1)+' / '+task.steps.length:'Freier Flug'
@@ -167,24 +218,24 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
    else if(q?.w==='vorn')F.go('vorn')
   }
   const c=K.find(mark),p=c&&F.screen(c.x,c.y)
-  s.hidden=!p||!F.current.items.includes(c)||Math.abs(p.x)>1||Math.abs(p.y)>1
+  s.hidden=g.outside||!p||!F.current.items.includes(c)||Math.abs(p.x)>1||Math.abs(p.y)>1
   if(!s.hidden){s.style.left=(p.x+1)*50+'%';s.style.top=(1-p.y)*50+'%'}
   const aim=$('aim');aim.hidden=true
-  if(task.gates&&A.dev&&A.dev.d<12000&&A.dev.d>300&&P.air&&F.view==='vorn'){
+  if(task.gates&&A.dev&&A.dev.d<12000&&A.dev.d>300&&P.air&&F.view==='vorn'&&!g.outside){
    const r=g.to,d=Math.max(0,A.dev.d-650),[x,z]=ahead(r.tx,r.tz,r.brg,-d)
    const [a,b,c,w]=P.q,v=qrot([-a,-b,-c,w],x-P.pos[0],r.elev+3.1+d*Math.tan(r.gs*RAD)-P.pos[1],z-P.pos[2])
    const u=new Vector3(...v).project(F.camera)
    if(Math.abs(u.x)<1&&Math.abs(u.y)<1&&u.z>0){aim.hidden=false;aim.style.left=(u.x+1)*50+'%';aim.style.top=(1-u.y)*50+'%'}
   }
   $('rate').textContent=g.rate+'×';$('sound').textContent=cfg.sound?'Ton an':'Ton aus'
-  for(const k of Object.keys(views))$(k).classList.toggle('on',F.view===k)
+  for(const k of Object.keys(views))$(k).classList.toggle('on',g.outside?k==='aussen':F.view===k)
   $('btnap1').classList.toggle('on',A.ap);$('btnparking').classList.toggle('on',P.parking)
   $('thr').firstChild.style.bottom=clamp(12+P.lever[0]*80,0,92)+'%'
-  const route=task.to?(task.from?.split('/')[0]||'Flug')+' → '+task.to+' · '+Math.round((A.left||0)/NM)+' NM':'A320neo'
+  const route=task.to?(task.from?.split('/')[0]||'Flug')+' → '+(g.to?g.to.ap+'/'+g.to.name:task.to)+' · '+Math.round((P.air?A.left||0:P.touch?0:A.route?.len||0)/NM)+' NM':'A320neo'
   $('metrics').innerHTML=route+'<br>'+(cfg.units?Math.round(P.ias*1.852)+' km/h · '+Math.round(P.alt*.3048)+' m':Math.round(P.ias)+' kt · '+Math.round(P.alt)+' ft')+' · '+Math.round(A.magHdg())+'°<br>Klappen '+P.flapLever+' · Schub '+Math.round(P.lever[0]*100)+' %'+(!P.air&&!P.touch?' · Abheben '+Math.round(P.speeds().vr*(cfg.units?1.852:1)):'')
   const note=[A.note,C.said,g.call].filter(o=>o&&P.time-o.at<7&&P.time>=o.at).sort((a,b)=>b.at-a.at)[0]
   $('message').textContent=I.mouse?'Maus steuert · M zum Beenden':note?.t||''
-  const item=K.pick(I.pointer),tip=$('tip')
+  const item=!g.outside&&K.pick(I.pointer),tip=$('tip')
   tip.hidden=!item||!!I.drag||I.used==='finger'||I.mouse
   if(!tip.hidden){
    tip.style.left=clamp((1+I.pointer.x)*innerWidth/2+15,4,innerWidth-280)+'px'

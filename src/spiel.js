@@ -5,6 +5,8 @@ import {buildWind} from './air.js'
 import {buildSystems} from './systems.js'
 import {buildRoute,runway,local} from './nav.js'
 import {ahead} from './geo.js'
+import {buildFlight} from './flug.js'
+import {buildMcdu} from './mcdu.js'
 import {FT,NM,RAD,clamp} from './math.js'
 
 export const dt=1/30
@@ -21,7 +23,7 @@ function restore(o,s){
 export function game(task,airports,ground,world){
  const rw=key=>{if(key){const [ap,n]=key.split('/');return runway(airports.find(a=>a.id===ap),n)}}
  const from=rw(task.from),to=rw(task.to),at=task.at,w=structuredClone(task.w)
- const g={task,from,to,t:0,rate:1,step:0,flags:{},mem:{look:0},elapsed:0,held:0,paused:false,result:null}
+ const g={task,airports,from,to,t:0,rate:1,step:0,flags:{},mem:{look:0},elapsed:0,held:0,paused:false,result:null}
  const final=at.type==='final',grounded=at.type==='runway'
  const before=(d,off=0)=>ahead(to.tx,to.tz,to.brg,-d*NM,off)
  if(w.burstAt){const [x,z]=before(w.burstAt.d);w.burst={...w.burstAt,x,z}}
@@ -53,7 +55,9 @@ export function game(task,airports,ground,world){
   if(task.help?.athr){P.lever=[DET.clb,DET.clb];A.athrOn()}
   if(at.ap)A.apOn()
  }
- S.reset(!!at.cold);world?.clearJets()
+ S.reset(!!at.cold);world?.clearJets();g.finish=finish
+ g.mcdu=buildMcdu(P,A,S,env)
+ if(task.flight){buildFlight(g);g.place();if(P.eng[0].on)g.mcdu.fill();else A.holdAt=null}
  if(task.intruder){
   const vel=P.vel.map((v,i)=>i===1?0:-v)
   const o={pos:P.pos.map((v,i)=>v-vel[i]*96),vel,hdg:P.hdg+180}
@@ -62,12 +66,12 @@ export function game(task,airports,ground,world){
  g.fail=k=>S.fail1(k)
  g.used=id=>g.mem[id]===true
  g.use=id=>g.mem[id]=true
- g.current=()=>task.steps[g.step]
+ g.current=()=>g.task.steps[g.step]
  g.help=()=>{const q=g.current();if(task.id==='l4'&&g.step===6)g.flags.brake=true;if(q?.do)q.do(g);else g.show?.()}
  const saved=[],stateKeys=['step','mem','held','elapsed','flags','t']
  function save(){
   saved.push(structuredClone({models:[P,A,S,C].map(data),private:[P,A,S].map(o=>o.memory()),wiper:g.K?.X.wiper,
-   pos:env.traffic.list[0]?.pos,state:stateKeys.map(k=>g[k])}))
+   pos:env.traffic.list[0]?.pos,mission:g.M,traffic:g.T?.save(),to:g.to&&[g.to.ap,g.to.name],state:stateKeys.map(k=>g[k])}))
   if(saved.length>32)saved.shift()
  }
  g.rewind=()=>{
@@ -75,11 +79,19 @@ export function game(task,airports,ground,world){
   const i=Math.max(0,saved.findLastIndex(s=>s.state.at(-1)<=g.t-29.99)),s=structuredClone(saved[i])
   saved.splice(i+1);[P,A,S,C].forEach((o,j)=>{restore(o,s.models[j]);o.memory?.(s.private[j])})
   if(g.K)g.K.X.wiper=s.wiper||0
-  if(s.pos)env.traffic.list[0].pos=s.pos
+  if(g.M){
+   for(const k of Object.keys(g.M))if(!(k in s.mission))delete g.M[k]
+   const {clear,rad,...rest}=s.mission
+   for(const k of Object.keys(g.M.clear))delete g.M.clear[k]
+   for(const k of Object.keys(g.M.rad))delete g.M.rad[k]
+   Object.assign(g.M,rest);Object.assign(g.M.clear,clear);Object.assign(g.M.rad,rad);g.T?.load(s.traffic)
+   if(s.to)g.to=runway(airports.find(a=>a.id===s.to[0]),s.to[1]);if(A.rwy)A.rwy=g.to
+   g.restoreMission()
+  }else if(s.pos)env.traffic.list[0].pos=s.pos
   stateKeys.forEach((k,i)=>g[k]=s.state[i]);g.paused=false;g.result=null;g.rate=1
  }
  function finish(title,reason,pass){
-  g.result={title,reason,pass}
+  const to=g.to;g.result={title,reason,pass}
   if(P.touch&&to){
    const {x,z,vs,ias}=P.touch,{along,right}=local(to,x,z)
    const score=clamp(Math.round(100-Math.abs(right)*2-Math.abs(along-350)/32-Math.max(0,Math.abs(vs)-130)/9-Math.abs(ias-140)),0,100)
@@ -98,7 +110,8 @@ export function game(task,airports,ground,world){
    g.flags.pattern=true;A.around();A.fcu.alt=5000;A.pullAlt()
   }
   if(task.ground)P.parking=true
-  for(const o of env.traffic.list)for(let i=0;i<3;i++)o.pos[i]+=o.vel[i]*dt
+  if(g.M)g.missionTick(dt)
+  else for(const o of env.traffic.list)for(let i=0;i<3;i++)o.pos[i]+=o.vel[i]*dt
   P.step(dt);A.update(dt);C.update(dt);S.update(dt)
   task.events?.forEach((e,i)=>{if(!g.flags[i]&&e.at(g)){g.flags[i]=1;e.do(g)}})
   if(P.touch&&P.touch.vs< -1100)return finish('Harte Landung','Die Maschine ist zu schnell gesunken. Versuche es mit weniger Sinkgeschwindigkeit.',false)
@@ -110,7 +123,7 @@ export function game(task,airports,ground,world){
     g.step++;g.mem={look:0};g.held=g.elapsed=0
    }
   }
-  if(P.touch&&P.onGround&&P.gs<5&&to&&(task.land||task.free||task.gates)){
+  if(P.touch&&P.onGround&&P.gs<5&&to&&!g.M&&(task.land||task.free||task.gates)){
    if(!g.current()||task.free)return finish('Flug beendet',task.end||'Du bist gelandet und zum Stehen gekommen.',true)
    if(P.time-P.touch.t>100)return finish('Gelandet','Es fehlen noch Schritte aus der Aufgabe.',false)
   }
