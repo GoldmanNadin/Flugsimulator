@@ -37,6 +37,7 @@ export function buildFlight(g){
  function keep(){
   const l=T?T.keep:[];for(const [s,r] of [[M.stand,M.route],[M.inStand,M.phase==='in'?M.route:null]])if(s){l.push(s.pos);if(r)for(let u=0;u<r.len;u+=25){const q=at(r,u);l.push([q.x,q.z])}}
   if(M.plan)for(let u=0;u<pushLen(M.plan);u+=12){const p=pushPose(M.stand,M.plan,u);l.push([p.x,p.z])}
+  if(P.touch&&M.route)T?.sweep(M.route)
   env.world?.free?.(l)
  }
  // ---- Aufstellen ----
@@ -131,7 +132,7 @@ export function buildFlight(g){
   if(p&&g.t-p.at>(team?11:28)){if(team)pick(options().findIndex(o=>o.ok));else{p.at=g.t;p.tries++;last(R.station.name,SELF+', '+city(home)+' ruft Sie. '+p.t+'.')}}
   if(!p&&!R.soon&&P.air&&!P.touch){
    if(M.left&&!M.clear.climb&&P.ra>1300)ask('climb')
-   else if(M.clear.climb&&!M.clear.desc&&A.phase==='cruise'&&A.tod<14*NM||!M.clear.desc&&M.left&&A.left<45*NM&&A.phase!=='climb'||!M.clear.desc&&A.phase==='descent')ask('desc')
+   else if(M.clear.climb&&!M.clear.desc&&A.phase==='cruise'&&A.tod<14*NM||!M.clear.desc&&M.left&&A.left<45*NM&&!['climb','takeoff'].includes(A.phase)||!M.clear.desc&&A.phase==='descent')ask('desc')
    else if(M.clear.desc&&!M.clear.app&&A.left<24*NM)ask('app')
    else if((M.clear.app||P.ra<2500&&A.left<8*NM)&&!M.clear.land&&A.left<8*NM&&P.vs<200){
     const o=T?.busy(g.to,1e5,false);M.phase='final'
@@ -181,7 +182,10 @@ export function buildFlight(g){
    if(M.phase==='in'&&ap.id===g.to.ap){
     if(!M.inStand)M.inStand=pickStand(ap,f.seed||1,[P.pos[0],P.pos[2]])
     const lost=M.route&&M.offset>45&&P.gs>2&&P.gs<30&&g.t>(M.again||0)
-    if(M.inStand&&(!M.route&&P.gs<48||lost)){M.route=taxiIn(ap,P.pos[0],P.pos[2],P.hdg,g.to,M.inStand);M.s=0;M.offset=0;M.again=g.t+8;keep();g.newRoute?.()}
+    if(M.inStand&&(!M.route&&P.gs<48||lost)){
+     const way=s=>taxiIn(ap,P.pos[0],P.pos[2],P.hdg,g.to,s);M.route=way(M.inStand)
+     if(!M.clear.stand||!radio)for(let i=1;i<12&&M.route&&T?.taken(M.route,M.inStand);i++){const s=pickStand(ap,(f.seed||1)+i,M.touchAt||[P.pos[0],P.pos[2]]),q=way(s);if(q&&!T.taken(q,s)){M.inStand=s;M.route=q}}
+     M.s=0;M.offset=0;M.again=g.t+8;keep();g.newRoute?.()}
     if(M.route){const q=locate(M.route,P.pos[0],P.pos[2],M.s);if(q.d<45)M.s=q.s;M.offset=q.d}
     if(!strip&&P.gs<40&&!M.vacated&&!onRunway(ap,P.pos[0],P.pos[2],22)){M.vacated=true;if(radio){R.station=station();last(R.station.name,SELF+', willkommen am Boden. Melden Sie sich zum Rollen.')}}
    }

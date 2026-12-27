@@ -12,7 +12,7 @@ const flights=(args.length?args:['EDDM-LOWS','LOWI-EDDM','LSZH-EDNY','EDNY-LSZH'
 for(const [a,b,start='stand',sky='wolkig',load] of flights){
  const wind={dir:260,kt:7},ap=id=>airports.find(x=>x.id===id),from=suggest(ap(a),'dep',wind),to=suggest(ap(b),'arr',wind)
  const task={id:'frei',title:a+' → '+b,from:a+'/'+from.name,to:b+'/'+to.name,at:{type:'runway',flaps:1},hour:12,day:100,free:true,help:{gear:true,flaps:true,fcu:true},w:{...LESSONS[0].w,...SKY[sky],wind},steps:[],
-  flight:{start,seed:3,radio:true,traffic:true,load:load?{pax:180,cargo:2500,fuel:9000}:{pax:140,cargo:1200,fuel:6000}}}
+  flight:{start,seed:+process.env.SEED||3,radio:true,traffic:true,load:load?{pax:180,cargo:2500,fuel:9000}:{pax:140,cargo:1200,fuel:6000}}}
  const g=game(task,airports,ground),{P,A,C,S,M}=g;g.K=controls(P,A,S,{nd:{},mcduKey(){},pages:[]},C);g.K.look={};g.K.go=()=>{};let mark='',warn=new Set(),near=1e9,who=''
  const step=()=>{
   P.stick.x=P.stick.y=P.pedal=0;const q=g.current()
@@ -35,7 +35,7 @@ for(const [a,b,start='stand',sky='wolkig',load] of flights){
   const m=M.phase+' '+g.step;if(LOG&&m!==mark){mark=m;console.log(' ',Math.round(g.t)+'s',m,'von',g.task.steps.length,A.phase,'| s',Math.round(M.s),'/',Math.round(M.route?.len||0),'gs',Math.round(P.gs),'| ',g.M.rad.last?.t?.slice(0,130)||'')}
   if(LOG>1&&i%(30*LOG)===0)console.log('   ',Math.round(g.t),M.phase,g.step,A.phase,A.vert,Math.round(P.alt),Math.round(P.ias),Math.round((A.left||0)/1852),Math.round(M.s),'gs'+P.gs.toFixed(1),g.T.list.map(o=>o.st+(o.v|0)).join())
  }
- const ok=g.result?.pass;console.log(a+'→'+b,start,sky,ok?'OK':'FEHLER',Math.round(g.t/60)+' min',g.result?.title||M.phase+' '+g.step+'/'+g.task.steps.length+': '+g.current()?.t+(g.current()?.check?status(g,g.current().check).filter(q=>!q.done).map(q=>q.t):''),'|',g.result?.reason||'','| Landung',g.result?.score,Math.round(g.result?.right??0)+' m','| nächstes Flugzeug',Math.round(near)+' m ('+who+') | Warnungen',[...warn].join()||'keine')
+ const ok=g.result?.pass&&near>30;console.log(a+'→'+b,start,sky,ok?'OK':'FEHLER',Math.round(g.t/60)+' min',g.result?.title||M.phase+' '+g.step+'/'+g.task.steps.length+': '+g.current()?.t+(g.current()?.check?status(g,g.current().check).filter(q=>!q.done).map(q=>q.t):''),'|',g.result?.reason||'','| Landung',g.result?.score,Math.round(g.result?.right??0)+' m','| nächstes Flugzeug',Math.round(near)+' m ('+who+') | Warnungen',[...warn].join()||'keine')
  if(!ok)process.exitCode=1
 }
 function env(g){return g.env.traffic.list}

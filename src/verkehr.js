@@ -26,13 +26,21 @@ export function buildTraffic(g){
   for(let s=0;s<r.len;s+=45){const a=at(r,s);if(a.rwy)continue;for(let u=0;u<own.len;u+=45){const b=at(own,u);if(!b.rwy&&dist(a.x,a.z,b.x,b.z)<48&&Math.abs(diff(a.brg,b.brg))>110)return true}}
   return false
  }
+ const crosses=(r,own)=>{ // kommt dieser Weg dem Spieler irgendwo nahe?
+  for(let s=0;s<r.hold;s+=20){const a=at(r,s);for(let u=0;u<own.len;u+=20){const b=at(own,u);if(dist(a.x,a.z,b.x,b.z)<70)return true}}
+  return false
+ }
+ const gap=(route,x,z)=>{let m=1e9;for(let u=0;u<route.len;u+=8){const q=at(route,u);m=Math.min(m,dist(q.x,q.z,x,z))}return m}
+ // Liegt eine belegte oder angesteuerte Parkposition an diesem Weg oder direkt neben dem Ziel?
+ T.taken=(route,s)=>T.list.some(o=>o.stand&&['roll','taxi','park'].includes(o.st)&&(gap(route,...o.stand.pos)<45||dist(...o.stand.pos,...s.pos)<50))
+ T.sweep=route=>{for(const o of T.list)if(o.st==='park'&&gap(route,o.pos[0],o.pos[2])<40&&dist(o.pos[0],o.pos[2],P.pos[0],P.pos[2])>200)off(o,200)}
  T.busy=(rwy,reach=7000,strict=true)=>T.list.find(o=>o.strip===rwy.ap+rwy.name&&(['lineup','takeoff','roll'].includes(o.st)&&(o.st!=='takeoff'||o.pos[1]<rwy.elev+(strict?90:25))||o.st==='final'&&o.d<reach))
  const place=(o,x,z,h,alt=null)=>{o.pos=[x,(alt??ground(x,z)+EYE),z];o.hdg=h}
- const stand=(ap,filter=()=>true)=>{const no=used(),l=stands(ap).filter(s=>!no.includes(s.name)&&s.near<140&&filter(s));return l.length?l[Math.floor(rnd()*l.length)]:null}
+ const stand=(ap,filter=()=>true)=>{const no=used(),mine=[g.M.stand,g.M.inStand].filter(Boolean),l=stands(ap).filter(s=>!no.includes(s.name)&&s.near<140&&mine.every(m=>dist(...s.pos,...m.pos)>50)&&filter(s));return l.length?l[Math.floor(rnd()*l.length)]:null}
  T.start=(o,ap,rwy)=>{ // ein Abflug: fertig zum Zurückschieben
   for(let i=0;i<5;i++){
    const s=stand(ap,s=>!g.M.stand||dist(...s.pos,...g.M.stand.pos)>140);if(!s)return false
-   const r=taxiOut(ap,s,rwy);if(!r||T.clash(r,g.M.route))continue
+   const r=taxiOut(ap,s,rwy);if(!r||(P.touch?crosses(r,g.M.route):T.clash(r,g.M.route)))continue
    Object.assign(o,{st:'push',stand:s,route:r,plan:pushPlan(s,r),s:0,v:0,ground:true,strip:rwy.ap+rwy.name,pitch:0});place(o,...s.pos,s.h);T.keep.push(s.pos);env.world?.free?.(T.keep);return true
   }
   return false
@@ -64,7 +72,7 @@ export function buildTraffic(g){
    }
    if(o.st==='off'){
     if(g.t<o.next||!rwy)continue
-    if(o.kind==='dep'){if(leaving&&!g.M.clear.takeoff)T.start(o,ap,rwy)||(o.next=g.t+60);else if(P.touch&&g.M.phase==='in')T.start(o,ap,rwy)||(o.next=g.t+60)}
+    if(o.kind==='dep'){if(leaving&&!g.M.clear.takeoff)T.start(o,ap,rwy)||(o.next=g.t+60);else if(P.touch&&g.M.phase==='in'&&g.M.route)T.start(o,ap,rwy)||(o.next=g.t+60)}
     else{
      const other=T.list.some(q=>q!==o&&q.kind==='arr'&&(q.st==='final'||q.st==='roll'))
      if(other)continue
@@ -84,7 +92,7 @@ export function buildTraffic(g){
      if(o.d<=0){
       Object.assign(o,{st:'roll',ground:true,roll0:0})
       const p=ahead(r.tx,r.tz,r.brg,1180)
-      for(let i=0;i<6;i++){const s=stand(ap),q=s&&taxiIn(ap,...p,r.brg,r,s);if(!q||T.clash(q,g.M.route))continue;o.stand=s;o.route=q;o.join=1180;T.keep.push(s.pos);env.world?.free?.(T.keep);break}
+      for(let i=0;i<6;i++){const s=stand(ap,s=>!g.M.route||!P.touch||gap(g.M.route,...s.pos)>45),q=s&&taxiIn(ap,...p,r.brg,r,s);if(!q||T.clash(q,g.M.route))continue;o.stand=s;o.route=q;o.join=1180;T.keep.push(s.pos);env.world?.free?.(T.keep);break}
      }
     }
    }
@@ -110,7 +118,7 @@ export function buildTraffic(g){
  const local2=(r,o)=>(o.pos[0]-r.start[0])*Math.sin(r.brg*RAD)-(o.pos[2]-r.start[1])*Math.cos(r.brg*RAD)
  T.save=()=>T.list.map(o=>({...o}));T.load=l=>T.list.forEach((o,i)=>{for(const k of Object.keys(o))if(!(k in l[i]))delete o[k];Object.assign(o,l[i])})
  T.ahead=(route,s)=>{ // Abstand zum nächsten Flugzeug auf meinem Rollweg
-  let best=1e9;for(const o of T.list)if(o.ground&&o.pos[1]>AWAY/2)for(let u=20;u<260;u+=12){const q=at(route,Math.min(route.len,s+u));if(dist(q.x,q.z,o.pos[0],o.pos[2])<30){best=Math.min(best,u);break}}
+  let best=1e9;for(const o of T.list)if(o.ground&&o.st!=='park'&&o.pos[1]>AWAY/2)for(let u=20;u<260;u+=12){const q=at(route,Math.min(route.len,s+u));if(dist(q.x,q.z,o.pos[0],o.pos[2])<30){best=Math.min(best,u);break}}
   return best
  }
  void network;void pickStand;return T

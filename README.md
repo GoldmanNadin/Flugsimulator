@@ -25,7 +25,19 @@ Ein Cockpit zum Ausprobieren mit sechs Lektionen, 13 Szenarien und frei geplante
 
 ## Freier Flug und Szenarien
 
-Wähle zwei verschiedene Orte aus München (EDDM), Salzburg (LOWS), Innsbruck (LOWI), Zürich (LSZH) und Friedrichshafen (EDNY). Im freien Flug sind die Triebwerke bereits an. Der Copilot kann Klappen, Fahrwerk und die Höhenwahl bedienen. Wählst du „Alles selbst bedienen“, übernimmst du auch diese Aufgaben. Das ist ein Einzelspiel mit einem vom Rechner gesteuerten Copiloten.
+Wähle zwei Orte aus München (EDDM), Salzburg (LOWS), Innsbruck (LOWI), Zürich (LSZH), Friedrichshafen (EDNY), Memmingen (EDJA), Stuttgart (EDDS) und Linz (LOWL).
+
+- **Beginn:** an der Parkposition mit Strom, an der Parkposition mit ganz ausgeschaltetem Flugzeug oder direkt auf der Startbahn.
+- **Beladung:** Du wählst Passagiere, Fracht und Treibstoff. Das Spiel rechnet daraus Gewicht, Startgeschwindigkeiten und Verbrauch.
+- **Wetter:** Wind, Böen, Wolken, Regen, Nebel oder Schnee. Das Spiel schlägt die passende Bahn vor.
+- **Am Boden:** Ein Schlepper schiebt dich zurück. Danach rollst du mit Karte, grüner Linie und Hinweisen zur Bahn. Nach der Landung rollst du zur Parkposition und stellst die Triebwerke ab. Der Copilot kann das Rollen übernehmen.
+- **Funk:** Für Zurückschieben, Rollen, Start, Höhen und Landung brauchst du eine Freigabe. Du wählst die richtige Antwort aus. Wer ohne Freigabe handelt, wird ermahnt.
+- **Checklisten:** Für jede Flugphase gibt es eine Liste, die der Copilot mit dir abhakt.
+- **Andere Flugzeuge** rollen, starten und landen. Manchmal musst du warten.
+- **Pannen:** Auf Wunsch fällt unterwegs überraschend etwas aus.
+- **Durchstarten:** Bist du zu hoch oder schief, brich ab. Der Turm führt dich zu einem neuen Anflug.
+
+Der Copilot bedient auf Wunsch Klappen, Fahrwerk und Höhenwahl. Wählst du „Alles selbst bedienen“, übernimmst du auch diese Aufgaben.
 
 Bei **München → Zürich** kannst du die erfundene **Alpenrunde** wählen. Sie führt über rund 1.120 km und dauert bei 1× etwa anderthalb Stunden. Die Zeit hängt von Wetter, Steuerung und Rechner ab. Mit 1×, 2×, 4× und 8× stellst du die Geschwindigkeit des Spiels um. Die Szenarien sind kürzere Übungen. „Frei fliegen zwischen den Bergen“ hat kein festes Ende. Über Pause kommst du zurück ins Menü.
 
@@ -50,6 +62,9 @@ Bei **München → Zürich** kannst du die erfundene **Alpenrunde** wählen. Sie
 | V | Bremsklappen |
 | M | Mit der Maus steuern oder wieder umsehen |
 | 1 / 2 / 3 | Pilotensicht / Mitte / Anzeigen |
+| 8 / 9 / 0 | Antwort im Funk wählen |
+| C | Aussenansicht |
+| O | Copilot rollt |
 | 4 / 5 / 6 / 7 | Autopilot / Rechner / Decke / Konsole |
 | + / − | Zeit schneller / langsamer |
 | Esc | Pause / zurück |
@@ -73,4 +88,5 @@ Mit einer aktuellen Node.js-Version im Projektordner ausführen.
 - `npm test` prüft Flugverhalten, Flugzeugsysteme und Rücksprung.
 - `node tools/fluege.mjs` prüft alle Aufgaben mit berechneten Eingaben. Das offene Szenario läuft für zehn simulierte Minuten. Ein einzelner Test lässt sich etwa mit `node tools/fluege.mjs s8` starten.
 - `node tools/platzrunde.mjs` fliegt eine Runde ohne Autopilot mit berechneten Steuerbewegungen. `node tools/alpenrunde.mjs` prüft die lange Strecke.
+- `node tools/linienflug.mjs EDDM-LOWS` fliegt eine Strecke von Parkposition zu Parkposition. Mehrere Strecken gehen hintereinander.
 - `npm run build` erzeugt die einzelne Datei `dist/index.html`. Die Originalbilder im Unterordner werden nicht eingepackt.

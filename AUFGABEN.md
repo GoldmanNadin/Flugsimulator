@@ -2,9 +2,7 @@
 
 **Ziel:** ein Airbus A320neo aus Pilotensicht, so realitätsnah wie möglich, auch für Leute ohne Vorwissen. Alles bleibt eine einzige HTML-Datei, die ohne Internet läuft.
 
-**Stand:** Das Spiel läuft. 6 Lektionen, 13 Szenarien und freier Flug zwischen fünf Flughäfen sind spielbar. Aktueller Branch: `claude/busy-faraday-gkjpbs`.
-
-Die Reihenfolge ist ein Vorschlag: oben steht, was am meisten Realismus bringt oder für spätere Punkte gebraucht wird.
+**Stand:** Das Spiel läuft. 6 Lektionen, 13 Szenarien und ganze Flüge von Parkposition zu Parkposition zwischen acht Flughäfen sind spielbar. Alle Punkte dieser Liste sind erledigt. Aktueller Branch: `claude/busy-faraday-gkjpbs`.
 
 ## Erledigt
 
@@ -16,55 +14,63 @@ Die Reihenfolge ist ein Vorschlag: oben steht, was am meisten Realismus bringt o
 
 ## 1. Beladung und Flugrechner
 
-- [ ] Passagiere, Fracht und Treibstoff vor dem Flug wählen
-- [ ] Startgeschwindigkeiten und Verbrauch danach berechnen und anzeigen
-- [ ] Buchstaben und Zahlen am Flugrechner (MCDU) zum Tippen bringen
-- [ ] Seite INIT: Strecke, Gewicht und Reiseflughöhe eingeben
-- [ ] Seite PERF: V1, VR, V2 und FLEX-Temperatur (Start mit weniger Schub) eingeben
-- [ ] Verbrauchte Treibstoffmenge ab der echten Startmenge zählen, statt ab einem festen Wert
+- [x] Passagiere, Fracht und Treibstoff vor dem Flug wählen
+- [x] Startgeschwindigkeiten und Verbrauch danach berechnen und anzeigen
+- [x] Buchstaben und Zahlen am Flugrechner (MCDU) zum Tippen bringen
+- [x] Seite INIT: Strecke, Gewicht und Reiseflughöhe eingeben
+- [x] Seite PERF: V1, VR, V2 und FLEX-Temperatur (Start mit weniger Schub) eingeben
+- [x] Verbrauchte Treibstoffmenge ab der echten Startmenge zählen, statt ab einem festen Wert
 
 ## 2. Ablauf am Boden
 
-- [ ] Flug an der Parkposition beginnen, wahlweise kalt und dunkel
-- [ ] Pushback (Zurückschieben durch ein Schleppfahrzeug)
-- [ ] Rollen zur Startbahn mit Karte oder Wegweisung
-- [ ] Nach der Landung weiterrollen, statt dass der Flug beim Anhalten endet
-- [ ] Parken und Triebwerke abstellen
-- [ ] Checklisten für jede Flugphase mit dem Copiloten
+- [x] Flug an der Parkposition beginnen, wahlweise kalt und dunkel
+- [x] Pushback (Zurückschieben durch ein Schleppfahrzeug)
+- [x] Rollen zur Startbahn mit Karte oder Wegweisung
+- [x] Nach der Landung weiterrollen, statt dass der Flug beim Anhalten endet
+- [x] Parken und Triebwerke abstellen
+- [x] Checklisten für jede Flugphase mit dem Copiloten
 
 ## 3. Wetter
 
-- [ ] Windrichtung, Windstärke und Böen im freien Flug einstellen (jetzt immer 260 Grad, 5 Knoten)
-- [ ] Schnee im freien Flug auswählbar machen
-- [ ] Passende Startbahn zum Wind vorschlagen
+- [x] Windrichtung, Windstärke und Böen im freien Flug einstellen
+- [x] Schnee im freien Flug auswählbar machen
+- [x] Passende Startbahn zum Wind vorschlagen
 
 ## 4. Funk und Verkehr
 
-- [ ] Freigaben für Pushback, Rollen, Start, Höhen und Landung
-- [ ] Antworten auswählen, statt nur zuzuhören
-- [ ] Andere Flugzeuge in der Luft und am Boden (jetzt nur im Szenario „Zusammenstoss verhindern“)
+- [x] Freigaben für Pushback, Rollen, Start, Höhen und Landung
+- [x] Antworten auswählen, statt nur zuzuhören
+- [x] Andere Flugzeuge in der Luft und am Boden
 
 ## 5. Schalter und Systeme
 
-- [ ] Flugsteuerungscomputer ELAC, SEC und FAC abschaltbar machen
-- [ ] Direct Law (Steuerung ohne Schutzfunktionen) und mechanische Notsteuerung
-- [ ] Zweiter Autopilot und EXPED-Taste
-- [ ] Triebwerksenteisung mit echter Wirkung (jetzt löscht sie nur die Warnung)
-- [ ] Bodenwarngerät GPWS, Evakuierung und Frachtraum-Feuerlöscher
-- [ ] Taste T.O CONFIG prüft die Startbereitschaft
+- [x] Flugsteuerungscomputer ELAC, SEC und FAC abschaltbar machen
+- [x] Direct Law (Steuerung ohne Schutzfunktionen) und mechanische Notsteuerung
+- [x] Zweiter Autopilot und EXPED-Taste
+- [x] Triebwerksenteisung mit echter Wirkung
+- [x] Bodenwarngerät GPWS, Evakuierung und Frachtraum-Feuerlöscher
+- [x] Taste T.O CONFIG prüft die Startbereitschaft
 
 ## 6. Welt und Ansicht
 
-- [ ] Aussenansicht
-- [ ] Weitere Flughäfen (Auswahl offen; die Datei wird dadurch grösser)
+- [x] Aussenansicht
+- [x] Verkehrsflugzeuge mit Triebwerken, Fenstern und Türen
+- [x] Weitere Flughäfen: Memmingen, Stuttgart und Linz (die Datei hat jetzt rund 25 MB)
 
 ## Kleinigkeit
 
-- [ ] Anzeige oben rechts auf Knoten und Fuss voreinstellen, passend zu den Lektionen (jetzt km/h und Meter)
+- [x] Anzeige oben rechts auf Knoten und Fuss voreinstellen, passend zu den Lektionen
+
+## Bewusst vereinfacht
+
+- Funk auf Deutsch und mit fertigen Antworten, keine freie Sprache
+- Abflug- und Anflugwege sind vereinfacht, keine echten Karten
+- Andere Flugzeuge: bis zu sieben gleichzeitig, mit einfachen Abläufen
+- Einige Nebenschalter haben keine Wirkung (zum Beispiel Flugschreiber, Sauerstoff, Frachtraumheizung). Der Hinweis am Schalter sagt das.
 
 ## Bei jedem Punkt
 
-1. `npm test` und `node tools/fluege.mjs` müssen fehlerfrei laufen.
+1. `npm test` und `node tools/fluege.mjs` und `node tools/linienflug.mjs` müssen fehlerfrei laufen.
 2. `npm run build` ausführen, damit `dist/index.html` aktuell ist.
 3. Punkt hier abhaken und den Stand hochladen.
 
@@ -72,7 +78,7 @@ Die Reihenfolge ist ein Vorschlag: oben steht, was am meisten Realismus bringt o
 
 - **Kosten:** Nichts ausgeben ohne Rückfrage. Von höchstens 50 Higgsfield-Credits sind rund 13 verbraucht.
 - **Sprache:** Einfaches Deutsch, Fachwörter sofort erklären.
-- **Ehrlich bleiben:** Nur fünf Flughäfen (München, Salzburg, Innsbruck, Zürich, Friedrichshafen). Startzeiten der Systeme sind verkürzt. Hinweis: „Nicht für echte Navigation“.
+- **Ehrlich bleiben:** Nur acht Flughäfen (München, Salzburg, Innsbruck, Zürich, Friedrichshafen, Memmingen, Stuttgart, Linz). Startzeiten der Systeme sind verkürzt. Hinweis: „Nicht für echte Navigation“.
 - **Achsen:** x = Osten, z = Süden, y = oben. Im Flugzeug: x rechts, y oben, −z vorn.
 - Keine Tests abschalten, nur damit alles grün ist.
 
