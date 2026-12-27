@@ -2,7 +2,7 @@
 import sys, gzip
 from geo import *
 FAR = (-288000, -186000, 288000, 186000)   # ganze Region
-MID = (-196000, -104000, 180000, 88000)    # Fluggebiet zwischen den fünf Flughäfen
+MID = (-196000, -152000, 264000, 88000)    # Fluggebiet zwischen den acht Flughäfen
 
 def tone(v):
     """Das Satellitenmosaik ist dunkel und grünstichig. Hier wird es zu Tageslicht."""
@@ -23,9 +23,9 @@ def save_h(name, h, step):
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); what = sys.argv[1]
     if what == 'far':  save_img('far', tone(render(Mosaic(SENTINEL, 9, FAR), FAR, 2304, 1488)), 58)
-    if what == 'mid':  save_img('mid', tone(render(Mosaic(SENTINEL, 11, MID), MID, 6016, 3072)), 60)
+    if what == 'mid':  save_img('mid', tone(render(Mosaic(SENTINEL, 11, MID), MID, 7360, 3840)), 60)
     if what == 'hfar': m = Mosaic(TERRARIUM, 9, FAR); save_h('hfar', np.maximum(0, render(m, FAR, 720, 465, 3, heights(m))), 5)
-    if what == 'hmid': m = Mosaic(TERRARIUM, 11, MID); save_h('hmid', np.maximum(0, render(m, MID, 1880, 960, 3, heights(m))), 4)
+    if what == 'hmid': m = Mosaic(TERRARIUM, 11, MID); save_h('hmid', np.maximum(0, render(m, MID, 2300, 1200, 3, heights(m))), 4)
     if what == 'night':
         m = Mosaic('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png', 8, FAR)
         v = render(m, FAR, 1152, 744); save_img('night', np.clip((v - 14) * 1.15, 0, 255).astype(np.uint8), 55)

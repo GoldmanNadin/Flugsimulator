@@ -15,8 +15,9 @@ WMS = '?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&FORMAT=image/jpeg&LAYER
 BAYERN = 'https://geoservices.bayern.de/od/wms/dop/v1/dop20' + WMS + 'by_dop20c'
 BW = 'https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C' + WMS + 'IMAGES_DOP_20_RGB'
 SOURCES = {'EDDM': [(BAYERN, True)], 'LOWI': [(BASEMAP, False)], 'LOWS': [(BASEMAP, False), (BAYERN, True)],
-           'LSZH': [(SWISS, False)], 'EDNY': [(BW, True), (SWISS, False), (BAYERN, True), (BASEMAP, False)]}
-NAMES = {'EDDM': 'München', 'LOWS': 'Salzburg', 'LOWI': 'Innsbruck', 'LSZH': 'Zürich', 'EDNY': 'Friedrichshafen'}
+           'LSZH': [(SWISS, False)], 'EDNY': [(BW, True), (SWISS, False), (BAYERN, True), (BASEMAP, False)],
+           'EDJA': [(BAYERN, True), (BW, True)], 'EDDS': [(BW, True)], 'LOWL': [(BASEMAP, False)]}
+NAMES = {'EDDM': 'München', 'LOWS': 'Salzburg', 'LOWI': 'Innsbruck', 'LSZH': 'Zürich', 'EDNY': 'Friedrichshafen', 'EDJA': 'Memmingen', 'EDDS': 'Stuttgart', 'LOWL': 'Linz'}
 
 icao, files = sys.argv[1], sys.argv[2:]
 cx, cz = world(*AIRPORTS[icao])

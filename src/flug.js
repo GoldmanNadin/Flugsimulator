@@ -1,13 +1,13 @@
 // Ein ganzer Linienflug: Parkposition, Funk, Zurückschieben, Rollen, Start, Reise, Landung, Rollen, Abstellen.
 import {FT,NM,KT,RAD,clamp,diff} from './math.js'
 import {ahead,bearing,dist,magnetic} from './geo.js'
-import {PREFER,TOWER,buildRoute,ends,runway} from './nav.js'
+import {PREFER,TOWER,buildRoute,ends,local,runway} from './nav.js'
 import {at,locate,names,nextTurn,onRunway,pickStand,pushLen,pushPlan,pushPose,stands,steerAlong,surface,taxiIn,taxiOut} from './boden.js'
 import {bestRunway,fuelPlan,takeoff,weights} from './beladung.js'
 import {buildTraffic} from './verkehr.js'
 import {CHECKS,complete,run} from './checks.js'
 import {SCENES} from './schule.js'
-export const CITY={EDDM:'München',LSZH:'Zürich',LOWS:'Salzburg',LOWI:'Innsbruck',EDNY:'Friedrichshafen'}
+export const CITY={EDDM:'München',LSZH:'Zürich',LOWS:'Salzburg',LOWI:'Innsbruck',EDNY:'Friedrichshafen',EDJA:'Memmingen',EDDS:'Stuttgart',LOWL:'Linz'}
 export const city=(ap)=>CITY[ap.id||ap]||ap.name||ap
 const ZIFFER=['null','eins','zwo','drei','vier','fünf','sechs','sieben','acht','neun'],SELF='Schweizer drei zwo null'
 export const say=n=>[...String(n)].map(c=>ZIFFER[c]??c).join(' ')
@@ -115,6 +115,15 @@ export function buildFlight(g){
  env.desk.funk={get last(){return R.last},get station(){return R.station||station()},options,pick,get log(){return R.log}}
  g.funk=env.desk.funk
  function funk(dt){
+  // Durchgestartet oder viel zu hoch über der Bahn: der Turm führt zu einem neuen Anflug
+  if(M.phase==='final'&&P.air&&!P.touch&&A.rwy&&A.route){
+   const l=local(g.to,...[P.pos[0],P.pos[2]]),over=l.along>-600&&P.ra>600&&Math.abs(l.right)<4000&&A.phase!=='goaround',away=A.phase==='climb'
+   if(over||away){
+    A.app=A.landMode=false;A.latArm=null;A.vertArm=[];A.fcu.hdg=null;A.around();const h=Math.max(A.route.legs.find(q=>q.star&&q.alt)?.alt||5000,Math.ceil(g.to.elevFt/1000)*1000+3000)
+    A.fcu.alt=h;A.pullAlt();M.arounds=(M.arounds||0)+1;M.told=false;M.clear.app=M.clear.land=!radio;R.pending=R.soon=R.later=null;C.limit=null;go('air');R.station=station()
+    last(R.station.name,SELF+(away?', Durchstarten verstanden':', Sie sind zu hoch, brechen Sie den Anflug ab')+'. Fliegen Sie auf '+height(h)+' zum Gegenanflug für einen neuen Anflug.')
+   }
+  }
   if(!radio){for(const k of ['push','taxi','takeoff','climb','desc','app','land','stand'])M.clear[k]=true;C.limit=null;return}
   if(R.soon&&g.t>R.soon.at){const {id}=R.soon;R.soon=null;ask(id)}
   if(R.later&&g.t>R.later.at){if(blocked())R.later.at=g.t+4;else{const {id}=R.later;R.later=null;ask(id)}}

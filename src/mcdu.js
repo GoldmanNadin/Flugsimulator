@@ -1,6 +1,6 @@
 // Bordrechner (MCDU): Tippen in die unterste Zeile, dann mit den Zeilentasten einsetzen. Seiten wie im A320, etwas vereinfacht.
 import {bearing,dist,magnetic} from './geo.js'
-import {BEACONS,ILS} from './nav.js'
+import {BEACONS,ILS,SINK} from './nav.js'
 import {FT,NM,clamp,deg360} from './math.js'
 import {LIMIT,flexLever,flexN1,flexThrust} from './beladung.js'
 
@@ -10,7 +10,7 @@ export const PAGES=['FPLN','PERF','PROG','INIT','DIR','FUEL','RAD','ATC','DATA',
 export function relegs(R){ // Längen und Höhen der Strecke neu rechnen
  const l=R.legs;R.len=0
  for(let i=1;i<l.length;i++)R.len+=l[i].d=dist(l[i-1].x,l[i-1].z,l[i].x,l[i].z)
- for(let i=l.length-1;i>=0;i--){const n=l[i+1];l[i].pa=l[i].alt??(n?Math.min(R.cruise,n.pa+(l[i].dep?0:n.d/NM*300)):R.cruise)}
+ for(let i=l.length-1;i>=0;i--){const n=l[i+1];l[i].pa=l[i].alt??(n?Math.min(R.cruise,n.pa+(l[i].dep?0:n.d/NM*SINK)):R.cruise)}
 }
 export function buildMcdu(P,auto,S,env){
  const m={page:'FPLN',sub:0,scroll:0,scratch:'',msg:null},perf=()=>auto.perf??={},desk=()=>env.desk||{}

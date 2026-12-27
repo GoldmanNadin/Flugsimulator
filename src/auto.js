@@ -1,7 +1,7 @@
 // Autoflug: Streckenrechner (FMS), Autopilot, Schubregler (A/THR) und Leitbalken (FD) nach Airbus-Art.
 import { abs, asin, atan2, clamp, cos, diff, FT, G, KT, NM, RAD, sin, sqrt, tan, table } from './math.js';
 import { ahead, bearing, dist, gridOf, magnetic } from './geo.js';
-import { deviation, local, pathAlt } from './nav.js';
+import { deviation, local, pathAlt, SINK } from './nav.js';
 export const DET = { idle: 0, clb: 0.88, flx: 0.94, toga: 1 };
 
 export function buildAuto(P, env) {
@@ -37,7 +37,7 @@ export function buildAuto(P, env) {
     const r = A.rwy; if (!r || !A.route) return; const legs = A.route.legs, k = legs.findIndex((l) => l.star), star = legs.slice(k < 0 ? -1 : k).filter((l) => !/^B/.test(l.name)), p = [P.pos[0], P.pos[2]], dir = r.brg, s = local(r, ...p).right > 0 ? 1 : -1, first = star[0], mk = (name, x, z, alt) => ({ name, x, z, alt, star: true });
     const up = ahead(...r.end, dir, 5 * NM), n = [{ name: 'T-P', x: p[0], z: p[1] }]; if (local(r, ...p).along < local(r, ...up).along - 2500) n.push(mk('GA1', ...up));
     if (r.ap !== 'LOWI') { n.push(mk('GA2', ...ahead(...up, dir, 0, s * 5.5 * NM), (first.alt || 5000)), mk('GA3', ...ahead(first.x, first.z, dir, -1 * NM, s * 5.5 * NM), (first.alt || 5000))); }
-    A.route.legs = [...n, ...star.map((l) => ({ ...l }))]; A.route.legs.forEach((l, i, a) => { if (i) l.d = dist(a[i - 1].x, a[i - 1].z, l.x, l.z); }); for (let i = A.route.legs.length - 1; i >= 0; i--) { const w = A.route.legs[i], q = A.route.legs[i + 1]; w.pa = w.alt ?? (q ? Math.min(A.route.cruise, q.pa + (q.d / NM) * 300) : A.route.cruise); }
+    A.route.legs = [...n, ...star.map((l) => ({ ...l }))]; A.route.legs.forEach((l, i, a) => { if (i) l.d = dist(a[i - 1].x, a[i - 1].z, l.x, l.z); }); for (let i = A.route.legs.length - 1; i >= 0; i--) { const w = A.route.legs[i], q = A.route.legs[i + 1]; w.pa = w.alt ?? (q ? Math.min(A.route.cruise, q.pa + (q.d / NM) * SINK) : A.route.cruise); }
     A.i = 1; if (A.fcu.hdg == null) A.lat = 'NAV'; A.phase = 'descent'; cruiseSeen = true;
   };
 
@@ -64,7 +64,7 @@ export function buildAuto(P, env) {
     if (R && P.air) {
       // Streckenfortschritt mit Kurvenvorausschau
       let n = legs[A.i], p = legs[A.i - 1]; if (n) {
-        let c = cross(p, n); const nx = legs[A.i + 1], turn = nx ? diff(bearing(n.x, n.z, nx.x, nx.z), c.brg) : 0, rad = (V * V) / (G * tan(22 * RAD)), lead = n.over ? 0 : Math.min(rad * tan(Math.min(abs(turn), 120) * RAD / 2) + V * 2, 14000);
+        let c = cross(p, n); const nx = legs[A.i + 1], turn = nx ? diff(bearing(n.x, n.z, nx.x, nx.z), c.brg) : 0, rad = (V * V) / (G * tan(22 * RAD)), lead = n.over ? 0 : Math.min(rad * tan(Math.min(abs(turn), 120) * RAD / 2) + V * 2, 14000, nx && A.i > 1 ? Math.max(nx.d * 0.6, V * 3) : 14000);
         if (nx && (c.left < lead || (A.lat !== 'NAV' && c.left < 0) || (A.lat?.startsWith('LOC') && c.left < 1500))) { A.i++; n = nx; p = legs[A.i - 1]; c = cross(p, n); }
         A.xtk = c.xtk; A.legLeft = Math.max(0, c.left); A.legBrg = c.brg; let left = A.lat === 'NAV' ? Math.max(0, c.left) : dist(P.pos[0], P.pos[2], n.x, n.z); for (let k = A.i + 1; k < legs.length; k++) left += legs[k].d; A.left = left; A.path = pathAlt(R, A.i, A.legLeft); A.next = n;
         A.nextPath = pathAlt(R, A.i, Math.max(0, A.legLeft - 60)); if (A.i < 2 && !cruiseSeen) A.path = R.cruise;
@@ -118,6 +118,6 @@ export function buildAuto(P, env) {
     A.lvrClb = P.air && lvr > DET.clb + 0.01 && P.ra > 1500 && A.phase !== 'takeoff' && A.phase !== 'goaround' && P.eng.every((q) => q.on && !q.fail);
   };
   const sameWay = (vs, miss) => (vs > 0) === (miss > 0) || abs(miss) < 60;
-  function todLeft(R) { const l = R.legs; let need = 0; for (let k = l.length - 1; k > 0; k--) { if (l[k - 1].pa >= R.cruise - 1 || k - 1 === 0) return need + Math.max(0, ((R.cruise - l[k].pa) / 300) * NM); need += l[k].d; } return need; }
+  function todLeft(R) { const l = R.legs; let need = 0; for (let k = l.length - 1; k > 0; k--) { if (l[k - 1].pa >= R.cruise - 1 || k - 1 === 0) return need + Math.max(0, ((R.cruise - l[k].pa) / SINK) * NM); need += l[k].d; } return need; }
   void table; return A;
 }

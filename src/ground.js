@@ -1,7 +1,7 @@
 // Geländehöhen: grobes Raster der ganzen Region, feineres im Fluggebiet, sehr feines um jeden Flughafen. Läuft im Browser und in Tests.
 import { clamp, smooth } from './math.js';
 export const FAR = { x0: -288000, z0: -186000, x1: 288000, z1: 186000, w: 720, h: 465, step: 5 };
-export const MID = { x0: -196000, z0: -104000, x1: 180000, z1: 88000, w: 1880, h: 960, step: 4 };
+export const MID = { x0: -196000, z0: -152000, x1: 264000, z1: 88000, w: 2300, h: 1200, step: 4 };
 export const APT = { w: 640, h: 640, step: 1 };
 
 export async function unzip(bytes) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
