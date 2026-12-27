@@ -106,7 +106,7 @@ export function buildPlane(env) { // env: ground(x,z) → m, wind(dt,…) → [x
     if (P.flapLever === 1) { if (ias < 100 || P.flapLever > 1) P.oneF = true; else if (ias > 210) P.oneF = false; } else if (P.flapLever === 0) P.oneF = ias < 100 && P.onGround; else P.oneF = true;
     P.flap = toward(P.flap, P.hydraulics ? P.confIndex() : P.flap, dt / 5.5); P.gear = toward(P.gear, P.gearLever && !P.onGround || P.onGround ? 1 : P.hydraulics ? P.gearLever : P.gear, dt / 11);
     const main = P.ground[1] || P.ground[2], idle = P.lever[0] <= 0.02 && P.lever[1] <= 0.02, gs = hypot(P.vel[0], P.vel[2]) / KT;
-    const ground = (P.spoilArmed || P.lever[0] < 0 || P.spoil > 0.6) && main && idle && gs > (P.gspoil ? 2 : 20) && (P.touch || gs > 72 || P.spoil > 0.6), full = P.flapLever === 4; P.gspoil = ground;
+    const ground = (P.spoilArmed || P.lever[0] < 0 || P.spoil > 0.6) && main && idle && gs > (P.gspoil ? 2 : 20) && (P.touch || gs > 72 || P.spoil > 0.6), full = P.flapLever === 4; P.gspoil = ground; P.rto = ground && !P.touch;
     P.spoil = toward(P.spoil, ground ? 1 : full && ias < 200 ? 0 : P.brakeLever * 0.5, dt * (ground ? 2 : 0.8));
     // Beiwerte
     const h = (agl + 3) / S.b, ge = (16 * h * h * 16) / (1 + 256 * h * h) * 0.35 + 0.65, cl = (lift(a, P.flap, m) - P.spoil * (ground ? 0.95 : 0.5)) * (1 + 0.06 * (1 - ge) / 0.35) * (1 - P.ice * 0.25);

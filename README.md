@@ -11,7 +11,7 @@ Ein Cockpit zum Ausprobieren mit sechs Lektionen, 13 Szenarien und frei geplante
 3. Wähle **Erste Lektion starten**. Wenn du noch nie im Cockpit gesessen hast, beginne mit dieser Lektion. Das Flugzeug steht mit angezogener Parkbremse auf der Bahn.
 4. Ziehe mit der Maus an einer freien Stelle des Bildes, um dich umzusehen. Auf dem Handy klappt das mit einem Finger. Bei wenig Platz drehe das Gerät quer. Die untere Knopfleiste lässt sich seitlich verschieben. Manche Handy-Dateibetrachter können keine Spiele starten. Öffne die Datei dann direkt in einem geeigneten Browser.
 
-Über **Einstellungen** kannst du Ton, Vorlesen, vereinfachte Maße, Steuerhilfen und Bildqualität ändern. Wenn das Bild ruckelt, wähle „Niedrig“. Für Ansagen nutzt das Spiel eine auf dem Gerät vorhandene deutsche Stimme. Fehlt sie, lies den Text im Cockpit.
+Über **Einstellungen** kannst du Ton, Vorlesen, vereinfachte Maße, Steuerhilfen und Bildqualität ändern. Wenn das Bild ruckelt, wähle „Niedrig“. Für Ansagen nutzt das Spiel eine auf dem Gerät vorhandene deutsche Stimme, für die englischen Warnungen des Flugzeugs eine englische, falls vorhanden. Fehlt die deutsche Stimme, lies den Text im Cockpit.
 
 ## Dein erster Flug im Spiel
 
@@ -45,6 +45,9 @@ Bei **München → Zürich** kannst du die erfundene **Alpenrunde** wählen. Sie
 | F / Umschalt + F | Klappen eine Stufe ausfahren / einfahren |
 | A | Autopilot |
 | X | Scheibenwischer |
+| T | Schubregelung (A/THR) |
+| L | Landescheinwerfer |
+| V | Bremsklappen |
 | M | Mit der Maus steuern oder wieder umsehen |
 | 1 / 2 / 3 | Pilotensicht / Mitte / Anzeigen |
 | 4 / 5 / 6 / 7 | Autopilot / Rechner / Decke / Konsole |

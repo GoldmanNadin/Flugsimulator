@@ -78,7 +78,7 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   $('scenic').onchange=$('from').onchange=$('to').onchange=plan;plan()
  }
  function legend(){
-  dialog('<small>A320neo · Legende</small><h2>So steuerst du</h2><p>Auf eine freie Stelle klicken und ziehen, um dich umzusehen. Mausrad oder zwei Finger zum Zoomen. Ein Klick vergrößert eine Anzeige. Mit „Captain“ kommst du zurück.</p><p><b>Fliegen</b> · Ziehe den Kreis links nach unten, um die Nase anzuheben. Schiebe ihn nach links oder rechts für eine Kurve. Der Balken daneben regelt den Schub.</p><p><b>Schalten</b> · Anklicken zum Umschalten. Drehknöpfe mit dem Mausrad verstellen. Drücken folgt dem Flugplan, Ziehen übernimmt deinen Wert. Auf dem Handy antippen und die Tasten nutzen.</p><p><b>Anzeige</b> · Blau ist Himmel, Braun Boden. Links Tempo in Knoten, rechts Höhe in Fuß. Auf der Karte folgt dein Flugzeug der grünen Linie. Gelbe Pfeile markieren das Ziel der Aufgabe.</p><p><b>Autopilot</b> · AP 1 hält den Flugweg. SPD ist das Tempo, HDG der Kurs, ALT die Höhe und V/S das Steigen oder Sinken pro Minute. CL ist die Schubstellung für den Steigflug.</p><p>↓ / ↑ Nase heben / senken · ← / → Kurve · Q/E lenken · W/S Schub · R Umkehrschub · B bremsen · P Parkbremse · G Fahrwerk · F / Umschalt+F Klappen · A Autopilot · X Wischer · M Maussteuerung · 1–7 Ansichten · +/− Zeit · Esc Pause</p>')
+  dialog('<small>A320neo · Legende</small><h2>So steuerst du</h2><p>Auf eine freie Stelle klicken und ziehen, um dich umzusehen. Mausrad oder zwei Finger zum Zoomen. Ein Klick vergrößert eine Anzeige. Mit „Captain“ kommst du zurück.</p><p><b>Fliegen</b> · Ziehe den Kreis links nach unten, um die Nase anzuheben. Schiebe ihn nach links oder rechts für eine Kurve. Der Balken daneben regelt den Schub.</p><p><b>Schalten</b> · Anklicken zum Umschalten. Drehknöpfe mit dem Mausrad verstellen. Drücken folgt dem Flugplan, Ziehen übernimmt deinen Wert. Auf dem Handy antippen und die Tasten nutzen.</p><p><b>Anzeige</b> · Blau ist Himmel, Braun Boden. Links Tempo in Knoten, rechts Höhe in Fuß. Auf der Karte folgt dein Flugzeug der grünen Linie. Gelbe Pfeile markieren das Ziel der Aufgabe.</p><p><b>Autopilot</b> · AP 1 hält den Flugweg. SPD ist das Tempo, HDG der Kurs, ALT die Höhe und V/S das Steigen oder Sinken pro Minute. CL ist die Schubstellung für den Steigflug.</p><p>↓ / ↑ Nase heben / senken · ← / → Kurve · Q/E lenken · W/S Schub · R Umkehrschub · B bremsen · P Parkbremse · G Fahrwerk · F / Umschalt+F Klappen · A Autopilot · X Wischer · T Schubregelung · L Landelicht · V Bremsklappen · M Maussteuerung · 1–7 Ansichten · +/− Zeit · Esc Pause</p>')
  }
  function begin(next,k,f){
   g=next;K=k;F=f;step=-1;mark=null
@@ -146,7 +146,7 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
    if(!g||$('status').open)return
    if(code==='Escape')return pause()
    if(g.paused)return
-   const id={KeyA:'ap1',KeyF:'flaps',KeyG:'gear',KeyP:'parking',KeyX:'wiperL'}[code]
+   const id={KeyA:'ap1',KeyF:'flaps',KeyG:'gear',KeyP:'parking',KeyX:'wiperL',KeyT:'athr',KeyL:'land',KeyV:'spdbrk'}[code]
    if(id)K.act(id,'click',shift?-1:1)
    if(code==='KeyM')I.mouse=!I.mouse
    if(/^Digit[1-7]/.test(code))F.go(Object.keys(views)[+code.at(-1)-1])
@@ -189,7 +189,7 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   if(!tip.hidden){
    tip.style.left=clamp((1+I.pointer.x)*innerWidth/2+15,4,innerWidth-280)+'px'
    tip.style.top=clamp((1-I.pointer.y)*innerHeight/2+18,5,innerHeight-158)+'px'
-   tip.textContent=item.n+' · '+item.t+' '+(item.h||'')
+   tip.textContent=item.n+' · '+item.t+' '+(item.hint||'')
   }
  }
  menu();return out

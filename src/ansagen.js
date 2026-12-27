@@ -4,12 +4,12 @@ const instructions=new Map(stepLines())
 export function audio(cfg){
  const sound=buildSound(),voice=window.speechSynthesis
  let last,paused=true
- function say(text,cut=true){
+ function say(text,cut=true,lang='de'){
   if(!text||!cfg.sound||!cfg.speech||!voice||!window.SpeechSynthesisUtterance||paused)return
-  const list=voice.getVoices().filter(v=>v.localService&&v.lang.startsWith('de'))
-  if(!list.length)return
+  const local=voice.getVoices().filter(v=>v.localService),pick=l=>local.find(v=>v.lang.startsWith(l)),chosen=pick(lang)||pick('de')
+  if(!chosen)return
   if(cut)voice.cancel();else if(voice.speaking)return
-  const u=new SpeechSynthesisUtterance(text);u.lang='de-DE';u.voice=list[0];u.rate=.98;voice.speak(u)
+  const u=new SpeechSynthesisUtterance(text);u.lang=chosen.lang;u.voice=chosen;u.rate=.98;voice.speak(u)
  }
  function pause(p){
   paused=p||!cfg.sound
@@ -24,7 +24,7 @@ export function audio(cfg){
  function update(g,d){
   const {P,S,A,C,K,task,env}=g
   if(!paused)sound.update(d,P,S,A,env.world,K,true,false)
-  const announce=(t,cut)=>{if(!t)return;g.call={at:P.time,t};say(t,cut)}
+  const announce=(t,cut,lang)=>{if(!t)return;g.call={at:P.time,t};say(t,cut,lang)}
   if(last!==g.step){last=g.step;say(instructions.get(task.id+'-'+last)||g.current()?.t)}
   if(C.said&&g.flags.said!==C.said.at){g.flags.said=C.said.at;announce(C.said.t,false)}
   const v=P.speeds()
@@ -37,7 +37,7 @@ export function audio(cfg){
   }
   for(const id of S.calls.splice(0)){
    if(id==='cchord'||id==='chime')fx(id)
-   else announce(LINES.gpws[id]||LINES.kopilot[id]||id,true)
+   else announce(LINES.gpws[id]||LINES.kopilot[id]||id,true,LINES.gpws[id]?'en':'de')
   }
  }
  return {fx,enable,pause,update}

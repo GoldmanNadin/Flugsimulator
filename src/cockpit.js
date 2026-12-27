@@ -11,7 +11,7 @@ export function controls(P,A,S,D,C){
    zone(x,y,w,h,t){this.text(t,x+w/2,y+5,4.2)},fill(){},line(){},done(){}
  })
  function add(id,where,[w,h],o){
-   const c={id,...info(id),...where,w,h,...o};ctl.set(id,c);return c
+   const about=info(id),c={id,...about,hint:about.h,...where,w,h,...o};ctl.set(id,c);return c
  }
  function korry(T,x,y,id,label,st,click,{w=19,h=16,size=3.1}={}){
    if(label)T.text(label,x,y-h/2-3,size)

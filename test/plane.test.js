@@ -14,6 +14,10 @@ test('Startstrecke und Steigen', () => {
   run(P, 60, () => { P.stick.y = P.ias > v.vr && P.pitch < 14 ? 0.55 : 0; if (P.air && !off) off = -P.pos[2]; if (P.ra > 50) P.gearLever = 0; });
   between(off, 950, 1500, 'Abheben nach m'); between(P.vs, 2300, 5000, 'Steigrate'); assert.equal(P.strike, null);
 });
+test('Startabbruch: Autobremse MAX bremst von selbst', () => {
+  const stop = (ab) => { const P = mk(); P.place({ x: 0, z: 0, alt: null, hdg: 0, flaps: 1, gear: 1 }); P.parking = false; P.spoilArmed = true; P.autobrake = ab; P.lever = [1, 1]; let n = 0; while (P.ias < 110 && n++ < 3600) P.step(1 / 60); assert.ok(!P.autoBraking, 'bremst nicht beim Beschleunigen'); P.lever = [0, 0]; const z = P.pos[2]; run(P, 30); return { d: z - P.pos[2], gs: P.gs }; };
+  const max = stop(3), off = stop(0); assert.ok(max.gs < 3, `steht nicht: ${max.gs}`); between(max.d, 250, 700, 'Bremsweg'); assert.ok(off.gs > 30, 'ohne Autobremse rollt er weiter');
+});
 test('Steigleistung lässt mit der Höhe nach', () => {
   const at = (alt, ias) => { const P = air(mk(), { alt: alt * FT, ias }); P.athr = null; P.lever = [0.88, 0.88]; let sum = 0; run(P, 60, () => { sum += (P.ias - ias) * 0.3; P.auto = { roll: 0, vs: 2000 + (P.ias - ias) * 60 + sum }; }); return P.vs; };
   between(at(15000, 300), 2000, 3300, 'FL150'); between(at(33000, 272), 100, 1100, 'FL330');
