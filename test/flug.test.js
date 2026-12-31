@@ -89,7 +89,7 @@ test('„Zeig mir“ hat im freien Flug bei jedem Schritt ein Ziel, das es im Co
   const g=make({start}),K=controls(g.P,g.A,g.S,{nd:{}},g.C),known=id=>/^@/.test(id)||K.ctl.has(id)||['mcdu','nd','stick'].includes(id)
   for(const q of g.task.steps){
    if(q.check){for(const x of CHECKS[q.check].list)assert.ok(known(x.c),q.check+' → '+x.c);continue}
-   const id=q.zeig?q.zeig():q.c;assert.ok(id&&known(id),q.t+' → '+id)
+   const id=q.zeig?q.zeig(g):q.c;assert.ok(id&&known(id),q.t+' → '+id)
   }
   const keys=[];for(let id;(id=g.mcdu.next())&&keys.length<20;){keys.push(id);assert.ok(K.ctl.has(id),id);g.mcdu.key(id.replace(/k(ey)?$/,''))}
   assert.ok(g.mcdu.ready().init&&g.mcdu.ready().perf,'Bordrechner Taste für Taste: '+keys)

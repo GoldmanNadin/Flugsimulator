@@ -73,7 +73,11 @@ export function buildAuto(P, env) {
       }
     } else if (!R && P.air && A.phase === 'climb' && A.vert === 'ALT') A.phase = 'cruise';
     if (A.exped && (!/^OP/.test(A.vert || '') || !(A.ap || A.fd))) A.exped = false; if (!A.ap) A.ap1 = A.ap2 = false; else if (!A.ap1 && !A.ap2) A.ap1 = true;
-    A.target = A.exped ? (A.vert === 'OP CLB' ? v.dot : Math.min(330, v.max - 12)) : A.fcu.spd ?? managed(); const d = A.rwy ? (A.dev = deviation(A.rwy, ...P.pos)) : (A.dev = null);
+    A.target = A.exped ? (A.vert === 'OP CLB' ? v.dot : Math.min(330, v.max - 12)) : A.fcu.spd ?? managed();
+    // Nie schneller zielen, als Klappen, Fahrwerk und Machzahl erlauben. Sonst käme die Warnung OVERSPEED immer wieder.
+    A.target = Math.min(A.target, v.max - 5, P.mach > 0.6 ? ias * 0.8 / P.mach : 999); A.guard = P.air && ias > v.max - 1 || A.guard && ias > v.max - 12;
+    if (P.air && A.vert === 'V/S' && A.fcu.vs < 0 && ias > v.max + 1 && (A.ap || A.fd)) { if (A.fcu.alt < A.indicated()) { A.fcu.vs = null; A.vert = 'OP DES'; } else A.pullVs(0); say('Zu schnell: Der Autopilot sinkt jetzt flacher und hält das Tempo'); }
+    const d = A.rwy ? (A.dev = deviation(A.rwy, ...P.pos)) : (A.dev = null);
     // Leitstrahl einfangen
     if (A.app && d) {
       const ang = diff(P.track, A.rwy.brg); if (A.latArm === 'LOC' && abs(d.loc) < 2.4 && abs(ang) < 115 && d.d > 1500) { const close = (P.gs * KT * abs(sin(ang * RAD))) * 14; if (abs(d.xtk) < Math.max(close, 160)) { A.lat = 'LOC*'; A.latArm = null; } }
@@ -113,7 +117,7 @@ export function buildAuto(P, env) {
     if (A.athrArmed && P.air && lvr <= DET.clb + 0.01 && lvr > 0.05) A.athrOn(); if (A.athr && lvr <= 0.02 && (P.onGround || P.ra < 60)) { A.athr = false; P.athr = null; } if (P.floor && !A.athr && P.eng[0].on) A.athr = true;
     if (A.athr && !P.floor) {
       const climb = ['OP CLB', 'CLB', 'SRS'].includes(A.vert), des = A.vert === 'OP DES' || (A.vert === 'DES' && (A.vdev ?? 0) > -60 && ias > A.target - 3); if (lvr > DET.clb + 0.01) { P.athr = null; A.thr = A.lvr === 'TOGA' ? 'MAN TOGA' : 'MAN FLX'; }
-      else if (climb && (A.ap || A.fd)) { P.athr = A.lever = 0.88; A.thr = 'THR CLB'; } else if (des && (A.ap || A.fd)) { P.athr = A.lever = Math.max(0, A.lever - dt * 0.12); A.thr = A.lever < 0.02 ? 'THR IDLE' : 'SPEED'; if (A.thr === 'SPEED') A.thr = 'THR IDLE'; }
+      else if (climb && !A.guard && (A.ap || A.fd)) { P.athr = A.lever = 0.88; A.thr = 'THR CLB'; } else if (des && (A.ap || A.fd)) { P.athr = A.lever = Math.max(0, A.lever - dt * 0.12); A.thr = A.lever < 0.02 ? 'THR IDLE' : 'SPEED'; if (A.thr === 'SPEED') A.thr = 'THR IDLE'; }
       else { const want = clamp((A.target - ias) * 0.14, -1.4, 1.6); if (A.vert === 'FLARE' && P.ra < 30) A.lever = Math.max(0, A.lever - dt * 0.35); else A.lever = clamp(A.lever + clamp((want - acc) * 0.055, -0.14, 0.14) * dt, 0, 1); P.athr = A.lever; A.thr = P.alt > 26000 ? 'MACH' : 'SPEED'; }
     } else { P.athr = null; A.thr = P.floor ? 'A.FLOOR' : A.athrArmed && !P.air && lvr > 0.9 ? (A.lvr === 'TOGA' ? 'MAN TOGA' : 'MAN FLX') : ''; }
     A.lvrClb = P.air && lvr > DET.clb + 0.01 && P.ra > 1500 && A.phase !== 'takeoff' && A.phase !== 'goaround' && P.eng.every((q) => q.on && !q.fail);

@@ -12,8 +12,9 @@ export const CITY={EDDM:'München',LSZH:'Zürich',LOWS:'Salzburg',LOWI:'Innsbruc
 export const city=(ap)=>CITY[ap.id||ap]||ap.name||ap
 const ZIFFER=['null','eins','zwo','drei','vier','fünf','sechs','sieben','acht','neun'],SELF='Appenzell drei zwo null'
 export const say=n=>[...String(n)].map(c=>ZIFFER[c]??c).join(' ')
-const rw=n=>say(n.replace(/[LRC]/,''))+(n.endsWith('L')?' links':n.endsWith('R')?' rechts':n.endsWith('C')?' Mitte':'')
-const height=ft=>ft>=6000?'Flugfläche '+say(String(Math.round(ft/100)).padStart(3,'0')):say(Math.round(ft/1000)).replace('eins','ein')+'tausend Fuß'
+export const rw=n=>say(n.replace(/[LRC]/,''))+(n.endsWith('L')?' links':n.endsWith('R')?' rechts':n.endsWith('C')?' Mitte':'')
+export const height=ft=>ft>=6000?'Flugfläche '+say(String(Math.round(ft/100)).padStart(3,'0')):say(Math.round(ft/1000)).replace('eins','ein')+'tausend Fuß'
+export const weatherText=(env,P)=>{const w=env.weather.wind;return w.kt<3?'Wind schwach':'Wind '+say(String(Math.round(magnetic(w.dir,P.pos[0])/10)*10%360||360).padStart(3,'0'))+' Grad, '+say(Math.round(w.kt))+' Knoten'+(w.gust>w.kt+4?', Böen '+say(Math.round(w.gust)):'')}
 export const runwaysFor=(ap,kind,wind)=>{const pref=(PREFER[ap.id]?.[kind]||[]),all=[...pref,...(kind==='dep'?ends(ap).filter(n=>!pref.includes(n)):[])];return all.map(n=>runway(ap,n))}
 export const suggest=(ap,kind,wind)=>bestRunway(runwaysFor(ap,kind),wind)
 
@@ -63,7 +64,7 @@ export function buildFlight(g){
    return true
   }}
  // ---- Funk ----
- const wind=()=>{const w=env.weather.wind;return w.kt<3?'Wind schwach':'Wind '+say(String(Math.round(magnetic(w.dir,P.pos[0])/10)*10%360||360).padStart(3,'0'))+' Grad, '+say(Math.round(w.kt))+' Knoten'+(w.gust>w.kt+4?', Böen '+say(Math.round(w.gust)):'')}
+ const wind=()=>weatherText(env,P)
  const station=()=>{const ap=['gate','push','start','taxi'].includes(M.phase)?home:P.touch||M.phase==='final'?apOf(g.to.ap):home,c=city(ap);if(P.touch&&M.vacated||['gate','push','start','taxi'].includes(M.phase))return {name:c+' Rollkontrolle',freq:'GND'};if(P.air&&P.ra>1200&&!(M.phase==='final'))return {name:(A.left<60*NM&&['descent','approach'].includes(A.phase)?city(apOf(g.to.ap))+' Anflug':c+' Radar'),freq:'RADAR'};const t=TOWER[ap.id];return {name:t?.[0]||c+' Turm',freq:t?.[1]?.toFixed(3)||'TWR'}}
  const other=n=>{const l=ends(apOf((P.touch||M.phase==='final'?g.to:g.from).ap));return l.find(x=>x!==n)||n}
  const crossing=r=>{const ap=apOf((M.phase==='in'?g.to:g.from).ap),o=[];for(let s=0;s<(r.hold??r.len);s+=15){const q=at(r,s);if(q.rwy)continue;const h=onRunway(ap,q.x,q.z,0);if(h&&!h.n.includes(M.phase==='in'?'':g.from.name)&&!o.includes(h))o.push(h)}return o.map(h=>h.n[0])}
@@ -81,7 +82,7 @@ export function buildFlight(g){
   mayday:()=>({t:`Notfall verstanden. Alle anderen Flugzeuge weichen aus. Alle Bahnen sind für Sie frei, Feuerwehr steht bereit`,good:'Danke. Wir melden uns',bad:'War nur ein Versehen'})
  }
  const low=()=>{const l=A.route.legs.filter(l=>l.star).at(-1)?.alt;return l??5000}
- const R=M.rad,last=(who,t)=>{R.last={who,t,at:P.time,n:++R.n};R.log.push({who,t,at:g.t});if(R.log.length>14)R.log.shift()}
+ const R=M.rad,last=(who,t)=>{R.last={who,t,at:P.time,n:++R.n};R.log.push({who,t,at:g.t,n:R.n,p:P.time});if(R.log.length>14)R.log.shift()}
  function ask(id){R.pending={id,at:g.t,...CLR[id](),flip:(R.n*7+3)%2,tries:0};R.station=station();last(R.station.name,SELF+', '+R.pending.t+'.')}
  function grant(id){
   M.clear[id]=true;if(id==='climb'||id==='desc'||id==='level'){const h=id==='climb'?A.route.cruise:id==='desc'?low():M.want;M.clear.alt=h;if(id==='level'){A.route.cruise=h}C.limit=h;if(team&&P.air&&id!=='desc'){A.fcu.alt=h;A.pushAlt()}}
@@ -114,7 +115,7 @@ export function buildFlight(g){
   return o
  }
  const blocked=()=>{if(P.touch)return;const o=T?.busy(g.from,7400);return o&&(o.st==='final'?'warten Sie, '+o.name+' landet noch vor Ihnen':'warten Sie, '+o.name+' ist noch auf der Bahn')}
- env.desk.funk={get last(){return R.last},get station(){return R.station||station()},options,pick,get log(){return R.log}}
+ env.desk.funk={now:station,on:radio,get last(){return R.last},get station(){return R.station||station()},options,pick,get log(){return R.log}}
  g.funk=env.desk.funk
  function funk(dt){
   // Durchgestartet oder viel zu hoch über der Bahn: der Turm führt zu einem neuen Anflug

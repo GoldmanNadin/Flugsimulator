@@ -7,6 +7,7 @@ import {buildRoute,runway,local} from './nav.js'
 import {ahead} from './geo.js'
 import {buildFlight} from './flug.js'
 import {buildMcdu} from './mcdu.js'
+import {buildTalk} from './gespraech.js'
 import {FT,NM,RAD,clamp} from './math.js'
 
 export const dt=1/30
@@ -66,6 +67,7 @@ export function game(task,airports,ground,world){
  S.reset(!!at.cold);world?.clearJets();g.finish=finish
  g.mcdu=buildMcdu(P,A,S,env)
  if(task.flight){buildFlight(g);g.place();if(P.eng[0].on)g.mcdu.fill();else A.holdAt=null}
+ g.talk=buildTalk(g)
  if(task.intruder){
   const vel=P.vel.map((v,i)=>i===1?0:-v)
   const o={pos:P.pos.map((v,i)=>v-vel[i]*96),vel,hdg:P.hdg+180}
@@ -120,6 +122,7 @@ export function game(task,airports,ground,world){
   if(task.ground)P.parking=true
   if(g.M)g.missionTick(dt)
   else for(const o of env.traffic.list)for(let i=0;i<3;i++)o.pos[i]+=o.vel[i]*dt
+  g.talk.tick()
   P.step(dt);A.update(dt);C.update(dt);S.update(dt)
   task.events?.forEach((e,i)=>{if(!g.flags[i]&&e.at(g)){g.flags[i]=1;e.do(g)}})
   if(P.touch&&P.touch.vs< -1100)return finish('Harte Landung','Die Maschine ist zu schnell gesunken. Versuche es mit weniger Sinkgeschwindigkeit.',false)

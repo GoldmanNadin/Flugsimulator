@@ -104,7 +104,7 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
  function free(el){
   const pick=(id,label,opts,v)=>'<label>'+label+'<select id="'+id+'">'+options(opts,v)+'</select></label>'
   const slide=(id,label,min,max,step,v)=>'<label>'+label+'<span class="slide"><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'"><output id="'+id+'V"></output></span></label>'
-  el.innerHTML='<div class="pass '+cfg.livery+'"><strong class="line">Appenzell Air</strong><div><span>Von</span><b id="passA"></b><em id="nameA"></em></div><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M15 4Q16 0 17 4L18 12 30 19V22L18 18 17 26 21 29V31L16 30 11 31V29L15 26 14 18 2 22V19L14 12Z"/></svg><div><span>Nach</span><b id="passB"></b><em id="nameB"></em></div><p id="route"></p></div><div class="plan"><fieldset><legend>Strecke</legend>'+pick('from','Abflug',names,'EDDM')+pick('to','Ziel',names,'LSZH')+'<label id="detour">Alpenrunde · ca. 93 Minuten<input type="checkbox" id="scenic"></label>'+pick('place','Beginn',{stand:'Parkposition, Strom läuft',cold:'Parkposition, alles aus',runway:'Auf der Startbahn'},'stand')+pick('rwyDep','Startbahn',{},'')+pick('rwyArr','Landebahn',{},'')+pick('hour','Tageszeit',{6:'Morgens',13:'Mittags',18.5:'Abends',23:'Nachts'},'13')+'</fieldset><fieldset><legend>Wetter</legend>'+pick('weather','Wetter',{klar:'Klar',wolkig:'Einige Wolken',bedeckt:'Bedeckt',regen:'Regen',nebel:'Nebel',gewitter:'Gewitter',schnee:'Schnee'},'wolkig')+slide('windDir','Wind aus',10,360,10,260)+slide('windKt','Windstärke',0,38,1,7)+slide('windGust','Böen dazu',0,20,1,0)+'<p class="muted" id="windInfo"></p></fieldset><fieldset><legend>Beladung</legend>'+slide('pax','Passagiere',0,180,1,150)+slide('cargo','Fracht',0,9000,100,1500)+slide('fuel','Treibstoff',2000,18600,100,6000)+'<button id="fuelAuto">Treibstoff passend berechnen</button><p class="muted" id="loadInfo"></p></fieldset><fieldset><legend>An Bord</legend>'+pick('crew','Aufgaben',{team:'Kapitän mit Copilot',solo:'Alles selbst bedienen'},'team')+pick('radio','Funk',{an:'Mit Freigaben',aus:'Ohne Funk'},'an')+pick('others','Andere Flugzeuge',{an:'Ja',aus:'Nein'},'an')+pick('faults','Pannen',{aus:'Keine',an:'Eine Überraschung'},'aus')+'</fieldset></div><p id="planError" class="bad"></p><button class="primary" id="depart">Flug starten →</button>'
+  el.innerHTML='<div class="pass '+cfg.livery+'"><strong class="line">Appenzell Air<em>Captain '+esc(talk.B.name)+'</em></strong><div><span>Von</span><b id="passA"></b><em id="nameA"></em></div><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M15 4Q16 0 17 4L18 12 30 19V22L18 18 17 26 21 29V31L16 30 11 31V29L15 26 14 18 2 22V19L14 12Z"/></svg><div><span>Nach</span><b id="passB"></b><em id="nameB"></em></div><p id="route"></p></div><div class="plan"><fieldset><legend>Strecke</legend>'+pick('from','Abflug',names,'EDDM')+pick('to','Ziel',names,'LSZH')+'<label id="detour">Alpenrunde · ca. 93 Minuten<input type="checkbox" id="scenic"></label>'+pick('place','Beginn',{stand:'Parkposition, Strom läuft',cold:'Parkposition, alles aus',runway:'Auf der Startbahn'},'stand')+pick('rwyDep','Startbahn',{},'')+pick('rwyArr','Landebahn',{},'')+pick('hour','Tageszeit',{6:'Morgens',13:'Mittags',18.5:'Abends',23:'Nachts'},'13')+'</fieldset><fieldset><legend>Wetter</legend>'+pick('weather','Wetter',{klar:'Klar',wolkig:'Einige Wolken',bedeckt:'Bedeckt',regen:'Regen',nebel:'Nebel',gewitter:'Gewitter',schnee:'Schnee'},'wolkig')+slide('windDir','Wind aus',10,360,10,260)+slide('windKt','Windstärke',0,38,1,7)+slide('windGust','Böen dazu',0,20,1,0)+'<p class="muted" id="windInfo"></p></fieldset><fieldset><legend>Beladung</legend>'+slide('pax','Passagiere',0,180,1,150)+slide('cargo','Fracht',0,9000,100,1500)+slide('fuel','Treibstoff',2000,18600,100,6000)+'<button id="fuelAuto">Treibstoff passend berechnen</button><p class="muted" id="loadInfo"></p></fieldset><fieldset><legend>An Bord</legend>'+pick('crew','Aufgaben',{team:'Kapitän mit Copilot',solo:'Alles selbst bedienen'},'team')+pick('radio','Funk',{an:'Mit Freigaben',aus:'Ohne Funk'},'an')+pick('others','Andere Flugzeuge',{an:'Ja',aus:'Nein'},'an')+pick('faults','Pannen',{aus:'Keine',an:'Eine Überraschung'},'aus')+'</fieldset></div><p id="planError" class="bad"></p><button class="primary" id="depart">Flug starten →</button>'
   const ap=id=>airports.find(p=>p.id===id);let auto=true
   function rwys(){ // Bahnen passend zum Wind vorschlagen
    for(const [id,sel,kind] of [['rwyDep','from','dep'],['rwyArr','to','arr']]){
@@ -146,7 +146,7 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   $('fuel').oninput=()=>{auto=false;plan()};$('fuelAuto').onclick=()=>{auto=true;plan()};plan()
  }
  function legend(){
-  dialog('<small>A320neo · Legende</small><h2>So steuerst du</h2><p>Auf eine freie Stelle klicken und ziehen, um dich umzusehen. Mausrad oder zwei Finger zum Zoomen. Ein Klick vergrößert eine Anzeige. Mit „Captain“ kommst du zurück. Ziehst du über den Bildrand hinaus, schaust du zur Decke, zur Konsole oder zur Seite. Das geht auch mit Bild ↑, Bild ↓, Pos1 und Ende. Taste H gibt freie Sicht aus dem Fenster.</p><p><b>Fliegen</b> · Ziehe den Kreis links nach unten, um die Nase anzuheben. Schiebe ihn nach links oder rechts für eine Kurve. Der Balken daneben regelt den Schub.</p><p><b>Schalten</b> · Anklicken zum Umschalten. Drehknöpfe mit dem Mausrad verstellen. Drücken folgt dem Flugplan, Ziehen übernimmt deinen Wert. Auf dem Handy antippen und die Tasten nutzen.</p><p><b>Anzeige</b> · Blau ist Himmel, Braun Boden. Links Tempo in Knoten, rechts Höhe in Fuß. Auf der Karte folgt dein Flugzeug der grünen Linie. Gelbe Pfeile markieren das Ziel der Aufgabe.</p><p><b>Autopilot</b> · AP 1 hält den Flugweg. SPD ist das Tempo, HDG der Kurs, ALT die Höhe und V/S das Steigen oder Sinken pro Minute. CL ist die Schubstellung für den Steigflug.</p><p>↓ / ↑ Nase heben / senken · ← / → Kurve · Q/E lenken · W/S Schub · R Umkehrschub · B bremsen · P Parkbremse · G Fahrwerk · F / Umschalt+F Klappen · A Autopilot · X Wischer · T Schubregelung · L Landelicht · V Bremsklappen · M Maussteuerung · C Außenansicht · O Copilot rollt · 8, 9, 0 Funk · 1–7 Ansichten · +/− Zeit · Esc Pause</p>')
+  dialog('<small>A320neo · Legende</small><h2>So steuerst du</h2><p>Auf eine freie Stelle klicken und ziehen, um dich umzusehen. Mausrad oder zwei Finger zum Zoomen. Ein Klick vergrößert eine Anzeige. Mit „Captain“ kommst du zurück. Ziehst du über den Bildrand hinaus, schaust du zur Decke, zur Konsole oder zur Seite. Das geht auch mit Bild ↑, Bild ↓, Pos1 und Ende. Taste H gibt freie Sicht aus dem Fenster.</p><p><b>Fliegen</b> · Ziehe den Kreis links nach unten, um die Nase anzuheben. Schiebe ihn nach links oder rechts für eine Kurve. Der Balken daneben regelt den Schub.</p><p><b>Schalten</b> · Anklicken zum Umschalten. Drehknöpfe mit dem Mausrad verstellen. Drücken folgt dem Flugplan, Ziehen übernimmt deinen Wert. Auf dem Handy antippen und die Tasten nutzen.</p><p><b>Anzeige</b> · Blau ist Himmel, Braun Boden. Links Tempo in Knoten, rechts Höhe in Fuß. Auf der Karte folgt dein Flugzeug der grünen Linie. Gelbe Pfeile markieren das Ziel der Aufgabe.</p><p><b>Autopilot</b> · AP 1 hält den Flugweg. SPD ist das Tempo, HDG der Kurs, ALT die Höhe und V/S das Steigen oder Sinken pro Minute. CL ist die Schubstellung für den Steigflug.</p><p>↓ / ↑ Nase heben / senken · ← / → Kurve · Q/E lenken · W/S Schub · R Umkehrschub · B bremsen · P Parkbremse · G Fahrwerk · F / Umschalt+F Klappen · A Autopilot · X Wischer · T Schubregelung · L Landelicht · V Bremsklappen · M Maussteuerung · C Außenansicht · O Copilot rollt · N Lotsen rufen · K Kabine rufen · 8, 9, 0 Antworten · 1–7 Ansichten · +/− Zeit · Esc Pause</p>')
  }
  // Alle wichtigen Zahlen auf einem Bild, jede mit Nummer genau an ihrer Stelle
  function overview(){
@@ -248,7 +248,7 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   // „Zeig mir“: führt durch alle offenen Handgriffe des Schritts, auch durch Checklisten und den Bordrechner.
   const target=()=>{
    const q=g.current()
-   let id=q?.zeig?q.zeig():q?.c
+   let id=q?.zeig?q.zeig(g):q?.c
    if(q?.parts)id=q.parts.find(x=>!x.ok(g))?.c||id
    if(id==='mcdu')id=g.mcdu?.next()||id
    if(id==='ir1')id=['ir1','ir2','ir3'].find(k=>!g.S.sw[k])||id
@@ -280,7 +280,8 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
    const r=g.A.route
    dialog('<small>Flugplan</small><h2>'+g.task.title+'</h2><p>'+(g.task.from||'In der Luft')+' → '+(g.to?g.to.ap+'/'+g.to.name:'Übungsgebiet')+'</p><p>'+(r?r.legs.map((l,i)=>i===g.A.i?'<b class="ok">'+l.name+'</b>':l.name).join(' → '):'Freies Üben')+'</p><p>Flugzeit '+Math.floor(g.t/60)+' Minuten</p>')
   });bar('legend','Legende',legend)
-  if(g.M){bar('checks','Checkliste',()=>{g.showCheck=!g.showCheck;$('check').dataset.k=''});if(!$('funk').hidden)bar('radioB','Funk',()=>$('funk').hidden=!$('funk').hidden)}
+  if(g.M){bar('checks','Checkliste',()=>{g.showCheck=!g.showCheck;$('check').dataset.k=''});}
+  bar('radioB','Funk',()=>{$('funk').hidden=!$('funk').hidden;phone()})
   bar('where1','Ablesen',overview);bar('pa','Durchsage',talk.list)
   bar('stick','Stick',()=>{$('pad').hidden=$('thr').hidden=!$('pad').hidden})
   bar('buttons','Tasten',()=>$('actions').hidden=!$('actions').hidden)
@@ -302,10 +303,10 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   if(g.M)act('roll','Copilot rollt',()=>g.taxiHelp())
   act('arm','Spoiler',()=>K.act('splArm'))
   update(g,0)
-  watch.observe($('bar'));watch.observe($('metrics'))
+  watch.observe($('bar'));watch.observe($('metrics'));watch.observe($('funk'))
  }
  // Die Leiste kann umbrechen: alles darüber rückt um ihre wirkliche Höhe nach oben.
- const watch=new ResizeObserver(()=>{for(const [k,id] of [['--bar','bar'],['--info','metrics']])if($(id).offsetHeight)$('flight').style.setProperty(k,$(id).offsetHeight+'px')})
+ const watch=new ResizeObserver(()=>{for(const [k,id] of [['--bar','bar'],['--info','metrics'],['--funk','funk']])if($(id).offsetHeight)$('flight').style.setProperty(k,$(id).offsetHeight+'px')})
  function thrust(v){if(g){g.C.lever=null;g.P.lever.fill(clamp(v,g.P.onGround?-1:0,1))}}
  function use(p,d,shift,touch){
   if(g?.outside)return
@@ -332,18 +333,34 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
    if(code==='KeyH')look(F.view==='fenster'&&!g.outside?'vorn':'fenster')
    const dir={PageUp:'hoch',PageDown:'runter',Home:'links',End:'rechts'}[code];if(dir)turn(dir)
    if(code==='KeyO'&&g.M)g.taxiHelp()
-   if(/^Digit[890]/.test(code)&&g.funk)g.funk.pick('890'.indexOf(code.at(-1)))
+   if(/^Digit[890]/.test(code)){const i='890'.indexOf(code.at(-1));if(g.talk.view())g.talk.pick(i);else if(g.funk?.on)g.funk.pick(i)}
+   if(code==='KeyN'||code==='KeyK')call(code==='KeyN'?'funk':'kabine')
    if(/^Digit[1-7]/.test(code))look(Object.keys(views)[+code.at(-1)-1])
    if(['Equal','BracketRight','NumpadAdd','Minus','NumpadSubtract','Slash'].includes(code))speed(['Minus','NumpadSubtract','Slash'].includes(code)?-1:1)
   }
  })
- function mission(q){ // Funk, Checkliste und Rollhilfe
-  const f=g.funk,o=f.options(),l=f.last,key=(l?.n||0)+o.map(x=>x.k).join('|')
-  if($('funk').dataset.n!==key){
-   $('funk').dataset.n=key
-   const log=f.log.slice(-3);$('funkText').innerHTML='<small>'+(f.station.freq&&/\d/.test(f.station.freq)?f.station.name+' · '+f.station.freq:f.station.name)+'</small>'+(log.map((m,i)=>'<p class="'+(i<log.length-1?'old':'')+'"><b>'+m.who+':</b> '+m.t+'</p>').join('')||'<p class="old">Noch kein Funkspruch.</p>')
-   $('funkKeys').replaceChildren();o.slice(0,3).forEach((x,i)=>{const b=document.createElement('button');b.innerHTML='<kbd>'+'890'[i]+'</kbd> '+x.k;b.onclick=()=>{b.blur();f.pick(i)};$('funkKeys').append(b)})
-  }
+ // Funk und Kabine: Gespräch, Antworten und die Knöpfe zum Rufen. Gibt es in jedem Flug.
+ function phone(){
+  const T=g.talk,v=T.view(),f=g.funk,o=f?.on?f.options().slice(0,3):[],tr=T.tray,R=T.rad
+  if(v?.id==='ring'&&!$('funk').dataset.rang){$('funk').dataset.rang=1;$('funk').hidden=false;$('funk').classList.remove('ruf');void $('funk').offsetWidth;$('funk').classList.add('ruf')}
+  if(v?.id!=='ring')delete $('funk').dataset.rang
+  $('flight').classList.toggle('rede',!$('funk').hidden&&!!v)
+  if($('funk').hidden)return
+  const at=f?.on&&f.station||T.station(),key=[R.last?.n,at.name,v?.id,v?.items.map(x=>x.k),o.map(x=>x.k),tr.food,tr.drink,tr.eaten,tr.drunk].join('|')
+  if($('funk').dataset.n===key)return
+  $('funk').dataset.n=key
+  const log=R.log.slice(-3);$('funkText').innerHTML='<small>'+at.name+(/\d/.test(at.freq||'')?' · '+at.freq:'')+'</small>'+(log.map((m,i)=>'<p class="'+(i<log.length-1?'old':'')+(m.inside?' innen':'')+'"><b>'+m.who+(m.inside&&m.who==='Du'?' an Kabine':'')+':</b> '+m.t+'</p>').join('')||'<p class="old">Noch kein Gespräch.</p>')
+  const add=(box,html,fn,cls)=>{const b=document.createElement('button');b.innerHTML=html;if(cls)b.className=cls;b.onclick=()=>{b.blur();fn();phone()};box.append(b)},num=i=>i<3?'<kbd>'+'890'[i]+'</kbd> ':''
+  $('funkKeys').replaceChildren();o.forEach((x,i)=>add($('funkKeys'),(v?'':num(i))+x.k,()=>f.pick(i)))
+  const M=$('talkMenu');M.replaceChildren();M.hidden=!v
+  if(v){const h=document.createElement('b');h.textContent=v.title;M.append(h);v.items.forEach((x,i)=>add(M,num(i)+x.k,()=>T.pick(i)));if(v.id!=='ring')add(M,v.back?'‹ Zurück':'Schließen',()=>v.back?T.open(v.back):T.close(),'leise')}
+  const B=$('callKeys');B.replaceChildren()
+  add(B,'<kbd>N</kbd> Lotsen rufen',()=>T.open('funk'),v&&['funk','umleiten'].includes(v.id)?'on':'');add(B,'<kbd>K</kbd> Kabine rufen',()=>T.open('kabine'),v&&['kabine','essen'].includes(v.id)?'on':'')
+  if(tr.food&&tr.eaten<1)add(B,'Essen',()=>T.eat('food'));if(tr.drink&&tr.drunk<1)add(B,'Trinken',()=>T.eat('drink'))
+  if(tr.food||tr.drink)add(B,'Tisch zeigen',()=>{if(g.outside)look('vorn');$('actions').hidden=true;F.go('instrumente',[2420,2440,38])})
+ }
+ const call=m=>{$('funk').hidden=!g.talk.open(m)&&!g.M;$('funk').dataset.n='';phone()}
+ function mission(q){ // Checkliste und Rollhilfe
   const id=q?.check||g.showCheck&&g.checkId();$('check').hidden=!id
   if(id){
    const list=checkStatus(g,id),k=id+g.P.flapLever+list.map(x=>+x.done).join('')
@@ -358,7 +375,8 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
  function update(next,delta){
   if(g!==next)return
   const {P,A,C,task}=g,q=g.current(),s=$('pointer')
-  if(g.M)mission(q)
+  phone();if(g.M)mission(q);else $('taxi').hidden=true
+  if(q?.live){$('taxi').hidden=false;$('taxi').textContent=q.live(g)}
   coach(q);warn();outlook();parts(q)
   if(!I.touch.on){const k=$('pad').offsetWidth*.31;$('dot').style.transform='translate('+P.stick.x*k+'px,'+P.stick.y*k+'px)'}
   if(step!==g.step){

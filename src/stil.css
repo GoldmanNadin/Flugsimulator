@@ -187,3 +187,18 @@ header{padding:12px 4%}#content,footer{width:94%}#tabs{font-size:12px;white-spac
 /* „Zeig mir“ bei Funkschritten: das Funkfenster blinkt */
 #funk.ruf{animation:ruf .7s ease-in-out 5}
 @keyframes ruf{50%{border-color:var(--gold);box-shadow:0 0 0 4px #ffc85a88,0 0 30px #ffc85a}}
+
+/* Lotsen und Kabine rufen */
+#funk{max-height:calc(100% - var(--info,74px) - var(--bar,48px) - 40px);overflow:auto}
+#funk .innen b{color:#8fe3ff}#talkMenu[hidden]{display:none}
+#talkMenu{border-top:1px solid var(--line);margin-top:7px;padding-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px}#talkMenu>b{grid-column:1/-1;font-size:12px;color:var(--gold)}
+#callKeys{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;border-top:1px solid var(--line);padding-top:7px}
+#flight #talkMenu button,#flight #callKeys button{margin:0;padding:6px 8px;font-size:12px;line-height:1.25;gap:6px;align-items:center;width:auto}#flight #callKeys button{flex:1 1 auto;justify-content:center;white-space:nowrap}
+#flight #callKeys .on{border-color:var(--gold)}#talkMenu .leise{color:var(--muted)}
+.frei #funk{max-height:62%}
+@media(max-width:820px),(max-height:510px){#funk{width:min(300px,46vw)}#flight #talkMenu button,#flight #callKeys button{padding:5px 6px;font-size:11px}}
+@media(max-height:510px) and (min-width:561px){#funk{max-height:calc(100% - var(--info,58px) - var(--bar,40px) - 24px)}.frei #funk{max-height:70%}}
+@media(max-width:560px){#funk{width:calc(100vw - 8px);max-height:36%}.frei #funk{max-height:44%}}
+.rede #actions{display:none}
+@media(min-width:821px) and (min-height:511px){#actions{max-height:calc(100% - var(--info,74px) - var(--funk,120px) - var(--bar,48px) - 40px);overflow:auto}}
+.pass .line{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 14px}.pass .line em{font-size:14.5px;font-weight:600}

@@ -5,7 +5,7 @@ const TITLE=[[/^fire(\d)/,i=>'Feuer in Triebwerk '+(+i+1)],[/^eng(\d)/,i=>'Trieb
  [/^cargo(\d)/,i=>'Rauch im '+(i==='1'?'vorderen':'hinteren')+' Frachtraum'],[/^iceE(\d)/,i=>'Eis in Triebwerk '+(+i+1)],[/^gpws/,()=>'Bodenwarnung ist aus'],[/^ice/,()=>'Eis am Flügel'],[/^fuel/,()=>'Wenig Treibstoff'],[/^hot/,()=>'Bremsen sind heiss'],[/^ap/,()=>'Autopilot ist aus']]
 const CTL=[[/^THR LEVER|^SPEED/,()=>'thrust'],[/^ENG MASTER (\d)/,i=>'m'+i],[/^ENG (\d) FIRE/,i=>'fire'+i],[/^AGENT 1/,(_,q)=>'agent'+(+q.id.at(-1)+1)+'1'],[/^AGENT FWD/,()=>'csmoke1'],[/^AGENT AFT/,()=>'csmoke2'],[/^ENG MODE/,()=>'mode'],[/^EMER/,()=>'ram'],
  [/^FLAPS/,()=>'flaps'],[/^GND SPLRS/,()=>'splArm'],[/^AUTO BRK/,()=>'ab3'],[/^PARK/,()=>'parking'],[/^SPD BRK/,()=>'spdbrk'],[/^L\/G/,()=>'gear'],[/^PTU/,()=>'ptu'],[/^GREEN/,()=>'hydG'],[/^YELLOW/,()=>'hydY'],[/^GEN (\d)/,i=>'gen'+i],[/^APU/,()=>'apuM'],
- [/^(ELAC|SEC|FAC) (\d)/,(n,_,i)=>n.toLowerCase()+i],[/^ELAC/,()=>'elac1'],[/^ENG (\d) ANTI/,i=>'aiE'+i],[/^ENG 1\+2 ANTI/,()=>'aiE1'],[/^WING/,()=>'aiW'],[/^GPWS/,()=>'gpws0'],[/^MAN PITCH/,()=>'trim']]
+ [/^(ELAC|SEC|FAC) (\d)/,(n,_,i)=>n.toLowerCase()+i],[/^ELAC/,()=>'elac1'],[/^ENG (\d) ANTI/,i=>'aiE'+i],[/^ENG 1\+2 ANTI/,()=>'aiE1'],[/^WING/,()=>'aiW'],[/^GPWS/,()=>'gpws0'],[/^MAN PITCH UP/,()=>'stick'],[/^MAN PITCH/,()=>'trim']]
 export const control=(t,q)=>{for(const [r,f] of CTL){const m=r.exec(t);if(m)return f(m[1],q,m[2])}}
 const now=(id,t,en,de,...steps)=>({id,lvl:3,t,en,de,steps:steps.map(([de,c])=>({de,c}))})
 const pull=['Autopilot aus, Nase kräftig hoch','stick'],toga=['Schubhebel ganz nach vorn','thrust']
