@@ -25,9 +25,19 @@ export function buildSound() {
   const load = async (id) => { if (buf.has(id)) return buf.get(id); const f = ton[id + '.mp3']; if (!f || !c) return null; const p = c.decodeAudioData(raw(f)).catch(() => null); buf.set(id, p); return p; };
   let cur = null, warnBusy = 0; T.has = (id) => !!ton[id + '.mp3'];
   T.warnVoice = async (id) => { if (!c || c.state !== 'running') return; const b = await load('gpws-' + id); if (!b) return; const s = c.createBufferSource(), at = Math.max(c.currentTime, Math.min(warnBusy, c.currentTime + 1.2)); warnBusy = at + b.duration * 0.92; s.buffer = b; s.connect(gain(1.15, warn)); s.start(at); if (cur?.g) { cur.g.gain.setTargetAtTime(0.35, at, 0.05); cur.g.gain.setTargetAtTime(1, warnBusy, 0.15); } };
-  T.say = async (id, { radio, cut, done } = {}) => { if (!c || c.state !== 'running' || !T.has(id)) return done?.(false); if (cut) T.hush(); T.queue.push({ id, radio, done, t: c.currentTime }); if (!cur) next(); };
+  T.say = async (id, { radio, cabin, cut, done } = {}) => { if (!c || c.state !== 'running' || !(Array.isArray(id) ? id.every((o) => T.has(o.id)) : T.has(id))) return done?.(false); if (cut) T.hush(); T.queue.push({ id, radio, cabin, done, t: c.currentTime }); if (!cur) next(); };
   T.hush = () => { for (const q of T.queue) q.done?.(false); T.queue.length = 0; if (cur) { const o = cur; cur = null; o.src.onended = null; o.g.gain.setTargetAtTime(0, c.currentTime, 0.04); try { o.src.stop(c.currentTime + 0.2); } catch { /* schon zu Ende */ } o.done?.(false); } T.talk = null; };
-  async function next() { const q = T.queue.shift(); if (!q) { cur = null; T.talk = null; return; } cur = { src: { onended: null, stop() {} }, g: gain(1, voice), done: q.done }; const me = cur, b = await load(q.id); if (cur !== me) return; if (!b) { q.done?.(false); return next(); } const s = (me.src = c.createBufferSource()); s.buffer = b; let to = me.g; if (q.radio) { to = filt('highpass', 420, 0.7, filt('lowpass', 2900, 0.9, gain(1.25, me.g))); burst(2000, 0.12, 0.14, 0.6); } s.connect(to); s.onended = () => { if (cur !== me) return; if (q.radio) burst(1800, 0.1, 0.12, 0.6); me.done?.(true); cur = null; setTimeout(() => { if (!cur) next(); }, 180); }; s.start(); T.talk = q.id; }
+  // Ein Satz besteht aus einer Aufnahme oder aus mehreren Stücken [{id,gap}], die lückenlos aneinandergereiht werden.
+  async function next() {
+    const q = T.queue.shift(); if (!q) { cur = null; T.talk = null; return; }
+    const src = [], me = (cur = { src: { onended: null, stop() { for (const s of src) { s.onended = null; try { s.stop(); } catch { /* schon zu Ende */ } } } }, g: gain(1, voice), done: q.done });
+    const list = Array.isArray(q.id) ? q.id : [{ id: q.id, gap: 0 }], b = await Promise.all(list.map((o) => load(o.id))); if (cur !== me) return;
+    if (b.some((o) => !o)) { q.done?.(false); return next(); }
+    let to = me.g; if (q.radio) { to = filt('highpass', 420, 0.7, filt('lowpass', 2900, 0.9, gain(1.25, me.g))); burst(2000, 0.12, 0.14, 0.6); } else if (q.cabin) to = filt('highpass', 280, 0.7, filt('lowpass', 4200, 0.8, gain(1.2, me.g)));
+    let at = c.currentTime + (q.radio ? 0.12 : 0.02);
+    b.forEach((d, i) => { const s = c.createBufferSource(); s.buffer = d; s.connect(to); s.start(at); src.push(s); at += Math.max(0.05, d.duration - 0.12) + (list[i].gap || 0) * (q.radio ? 0.6 : 1); });
+    src.at(-1).onended = () => { if (cur !== me) return; if (q.radio) burst(1800, 0.1, 0.12, 0.6); cur = null; me.done?.(true); setTimeout(() => { if (!cur) next(); }, 180); }; T.talk = q.id;
+  }
   // ---- Durchsage in der Kabine: Gong, dann die Aufnahme wie aus dem Lautsprecher ----
   T.ding = () => { if (!c) return 0; tone(620, 0, 1, 0.22, 'sine', voice); tone(496, 0.4, 1.1, 0.2, 'sine', voice); return 1.5; };
   T.pa = async (data, done) => { let b = null; try { b = await c.decodeAudioData(data.slice(0)); } catch { return null; } const s = c.createBufferSource(); s.buffer = b; s.connect(filt('highpass', 280, 0.7, filt('lowpass', 4200, 0.8, gain(1.3, voice)))); s.onended = done; s.start(); return { stop() { s.onended = null; try { s.stop(); } catch { /* schon zu Ende */ } }, len: b.duration }; };

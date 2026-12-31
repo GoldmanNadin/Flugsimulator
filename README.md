@@ -11,17 +11,17 @@ Ein Cockpit zum Ausprobieren mit sechs Lektionen, 13 Szenarien und frei geplante
 3. Wähle **Erste Lektion starten**. Wenn du noch nie im Cockpit gesessen hast, beginne mit dieser Lektion. Das Flugzeug steht mit angezogener Parkbremse auf der Bahn.
 4. Ziehe mit der Maus an einer freien Stelle des Bildes, um dich umzusehen. Auf dem Handy klappt das mit einem Finger. Bei wenig Platz drehe das Gerät quer. Die untere Knopfleiste lässt sich seitlich verschieben. Manche Handy-Dateibetrachter können keine Spiele starten. Öffne die Datei dann direkt in einem geeigneten Browser.
 
-Über **Einstellungen** kannst du Ton, Vorlesen, vereinfachte Maße, Steuerhilfen und Bildqualität ändern. Wenn das Bild ruckelt, wähle „Niedrig“. Für Ansagen nutzt das Spiel eine auf dem Gerät vorhandene deutsche Stimme, für die englischen Warnungen des Flugzeugs eine englische, falls vorhanden. Fehlt die deutsche Stimme, lies den Text im Cockpit.
+Über **Einstellungen** kannst du Ton, Vorlesen, vereinfachte Maße, Steuerhilfen und Bildqualität ändern. Wenn das Bild ruckelt, wähle „Niedrig“. Copilot, Turm, Radar, deine Funkstimme, die Kabinendurchsagen und die englische Computerstimme des Flugzeugs sind aufgenommen und funktionieren ohne Internet. Die Texte des Fluglehrers liest noch die Computerstimme deines Geräts vor. Fehlt sie, lies den Text im Cockpit.
 
 ## Leben am Flughafen
 
 Beginnst du auf der Parkposition, siehst du die ganze Abfertigung: Einsteigen, Gepäck, Tanken und Verpflegung. Sie dauert knapp drei Minuten, in echt sind es etwa 40. Mit **Copilot, mach das** geht es schneller. Steht das Terminal nah genug, kommt eine Fluggastbrücke, sonst eine Treppe mit Bus. Erst wenn alle an Bord sind, kannst du um das Zurückschieben bitten. Nach der Landung winkt dich ein Einweiser auf die Position. Mit **Außen** schaust du von draussen zu.
 
-Die Gebäude und Parkpositionen stammen aus der echten Karte. Wo genau die Brücken stehen, berechnet das Spiel selbst. Es zeigt also nicht jede echte Brücke. Du fliegst für die private Schweizer Fluglinie „Appenzell Air“ in Rot und Grün. Im Funk heisst du „Appenzell drei zwo null“.
+Die Gebäude und Parkpositionen stammen aus der echten Karte. Wo genau die Brücken stehen, berechnet das Spiel selbst. Es zeigt also nicht jede echte Brücke. Du fliegst für die private Schweizer Fluglinie „Appenzell Air“ in Blau und Weiss, mit dem Schweizer Kreuz auf dem Heck. Unter **Einstellungen** kannst du auch Rot und Grün wählen. Im Funk heisst du „Appenzell drei zwo null“.
 
 ## Eigene Durchsagen
 
-Tippe im Flug unten auf **Durchsage** oder im Menü unter **Einstellungen** auf **Eigene Durchsagen**. Dort schreibst du eigene Texte oder nimmst deine Stimme auf (höchstens 90 Sekunden). Du kannst auch eine Tondatei wählen. Wörter wie Zielort, Höhe und Uhrzeit füllt das Spiel im Flug selbst aus. Jede Durchsage läuft auf Knopfdruck oder von selbst, zum Beispiel nach dem Start.
+Tippe im Flug unten auf **Durchsage** oder im Menü unter **Einstellungen** auf **Eigene Durchsagen**. Dort schreibst du eigene Texte oder nimmst deine Stimme auf (höchstens 90 Sekunden). Du kannst auch eine Tondatei wählen. Wörter wie Zielort, Höhe und Uhrzeit füllt das Spiel im Flug selbst aus. Jede Durchsage läuft auf Knopfdruck oder von selbst, zum Beispiel nach dem Start. Die vier mitgelieferten Durchsagen spricht eine aufgenommene Stimme. Deinen Namen kennt sie nicht und sagt „Ihr Captain“. Eigene Texte liest die Computerstimme deines Geräts vor, ausser du nimmst sie selbst auf.
 
 Texte und Aufnahmen bleiben in deinem Browser auf diesem Gerät. Löschst du die Browserdaten, sind sie weg. Für die Aufnahme muss der Browser das Mikrofon benutzen dürfen. Warnungen des Flugzeugs unterbrechen eine Durchsage.
 
@@ -103,7 +103,7 @@ Bei **München → Zürich** kannst du die erfundene **Alpenrunde** wählen. Sie
 - Nachtlichter von NASA Black Marble (gemeinfrei).
 - Schrift [B612](https://github.com/polarsys/b612), für Airbus-Cockpits entwickelt, unter der SIL Open Font License 1.1 (`assets/schrift/LICENSE`).
 - Lizenztexte für [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) und [Datenlizenz Deutschland – Namensnennung 2.0](https://www.govdata.de/dl-de/by-2-0).
-- Geräusche entstehen im Browser. Es werden keine Stimmen oder Musikdateien heruntergeladen.
+- Geräusche entstehen im Browser. Die Stimmen sind mit [ElevenLabs](https://elevenlabs.io) künstlich erzeugt und in der Datei enthalten. Es sind keine echten Funkaufnahmen. Musik gibt es keine.
 
 ## Für die Weiterentwicklung
 

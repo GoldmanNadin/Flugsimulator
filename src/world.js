@@ -7,8 +7,8 @@ import { buildClouds, noise2D } from './clouds.js';
 import { buildAirport, LAMP, Lamps } from './airport.js';
 import { FAR, MID } from './ground.js';
 import { clamp, FT, RAD, rnd, smooth, srand } from './math.js';
-import { airliner } from './models.js';
-import { flame, flood, lack } from './lack.js';
+import { airliner, AIRLINE } from './models.js';
+import { flame, flood, lack, second } from './lack.js';
 import { buildGlow, FEEL } from './glanz.js';
 
 export const QUALITY = { // Stufen: Gelände, Auflösung, Wolken, Objekte
@@ -61,7 +61,7 @@ export async function buildWorld(renderer, assets, airports, progress = () => {}
   // Grüne Rolllichter entlang der freigegebenen Strecke
   let trail = null, trailAt = null; W.guide = (pts) => { if (trail) { scene.remove(trail); trail.geometry.dispose(); trail = null; } if (!pts?.length) return; const l = new Lamps(), [x0, z0] = pts[0], y0 = assets.land.ground(x0, z0); for (const [x, z] of pts) l.add(x - x0, assets.land.ground(x, z) - y0 + 0.25, z - z0, [0.05, 1, 0.3], 0.7); trail = l.mesh(); trailAt = [x0, y0, z0]; scene.add(trail); };
   // Das eigene Flugzeug von aussen
-  let own = null, ownKey = ''; W.own = (P, lights) => { if (!P) { if (own) own.visible = false; return; } const key = [P.gear > 0.3, Math.round(P.flap * 2)].join(); if (key !== ownKey) { ownKey = key; const g = airliner({ livery: 'own', gear: P.gear > 0.3, flaps: P.flap / 5, low: false }); if (own) { own.geometry.dispose(); own.geometry = g; } else { own = new THREE.Mesh(g, lack(noise, { own: true })); for (const x of [-5.75, 5.75]) { const f = flame(); f.position.set(x, -1.3, 0); f.visible = false; own.add(f); } own.frustumCulled = false; scene.add(own); } }
+  let own = null, ownKey = ''; W.own = (P, lights) => { if (!P) { if (own) own.visible = false; return; } const look = W.livery === 'rot' ? 'rot' : 'blau', key = [look, P.gear > 0.3, Math.round(P.flap * 2)].join(); if (key !== ownKey) { ownKey = key; second.value.set(AIRLINE[look][2]); const g = airliner({ livery: look, gear: P.gear > 0.3, flaps: P.flap / 5, low: false }); if (own) { own.geometry.dispose(); own.geometry = g; } else { own = new THREE.Mesh(g, lack(noise, { own: true })); for (const x of [-5.75, 5.75]) { const f = flame(); f.position.set(x, -1.3, 0); f.visible = false; own.add(f); } own.frustumCulled = false; scene.add(own); } }
     const lk = JSON.stringify(lights); if (own.userData.lk !== lk) { own.userData.lk = lk; for (const c of own.children.filter((c) => c.isPoints)) { own.remove(c); c.geometry.dispose(); } const l = new Lamps(); if (lights.nav) { l.add(16.9, 0.85, 3.1, [0.1, 1, 0.3], 0.5); l.add(-16.9, 0.85, 3.1, [1, 0.08, 0.05], 0.5); l.add(0, 1, 21, [1, 1, 1], 0.4); } if (lights.beacon) { l.add(0, 2.6, 0, [1, 0.1, 0.05], 2.2, null, 0, 2); l.add(0, -2.1, 0, [1, 0.1, 0.05], 2.2, null, 0, 2); } if (lights.strobe) for (const x of [-16.95, 16.95]) l.add(x, 0.85, 3.3, [1, 1, 1], 4, null, 0, 2); if (lights.land) for (const x of [-2.6, 2.6]) l.add(x, -1, -4.5, [1, 0.97, 0.9], 7, [0, -1], 0.3); if (l.p.length) own.add(l.mesh()); }
     own.visible = true; own.quaternion.set(...P.q); const n1 = (P.eng?.[0]?.n1 || 0) / 100, su = own.material.userData; su.spin.x = (U.uTime.value * n1 * 61) % 18; su.spin.y = smooth(0.04, 0.22, n1); own.userData.at = P.pos; };
   const jets = new Map(); W.addJet = (o) => { const m = new THREE.Mesh(airliner({ livery: o.livery || 0, gear: !!o.gear, low: true }), lack(noise, { lit: 0 })); m.material.userData.spin.y = 1; m.frustumCulled = false; const l = new Lamps(); l.add(16.9, 0.85, 3.1, [0.1, 1, 0.3], 0.5); l.add(-16.9, 0.85, 3.1, [1, 0.08, 0.05], 0.5); l.add(0, 2.6, 0, [1, 0.1, 0.05], 2.2, null, 0, 2); l.add(0, 1, 21, [1, 1, 1], 0.4); if (o.land) l.add(0, -1, -12, [1, 0.97, 0.9], 9); const lm = l.mesh(); m.add(lm); m.userData.gear = !!o.gear; scene.add(m); jets.set(o, m); W.traffic.list.push(o); return o; };

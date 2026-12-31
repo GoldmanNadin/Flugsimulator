@@ -17,6 +17,8 @@
 - [ ] Flug speichern und später weiterfliegen
 - [x] Leben am Flughafen: Fluggastbrücke, Treppe und Bus, Tankwagen, Gepäckwagen, Verpflegung, Schlepper, Einweiser und Einsteigen
 - [x] Flugzeug neu gebaut: echte Rumpfform, Cockpitscheiben um die Nase, gebogene Flügelspitzen, Triebwerke mit Tiefe
+- [x] Menschliche Stimmen für Copilot, Turm, Radar, Funk und Kabine, Computerstimme für das Flugzeug
+- [ ] Menschliche Stimme für den Fluglehrer (148 Sätze)
 - [x] Eigene Durchsagen: Text schreiben oder eigene Stimme aufnehmen, per Knopf oder automatisch abspielen
 - [x] Andere Flugzeuge gewähren dir beim Rollen Vorfahrt
 - [ ] Durchsagen und Geräusche in der Kabine
@@ -29,7 +31,7 @@
 - [x] Foto-Cockpit, Spielablauf, Oberfläche und Ton
 - [x] Autobremse bremst beim Startabbruch
 - [x] Hinweise an den Schaltern ohne rohe Zahlen
-- [x] Englische Warnungen mit englischer Stimme, falls vorhanden
+- [x] Englische Warnungen mit eigener Computerstimme
 - [x] Tasten T (Schubregelung), L (Landescheinwerfer) und V (Bremsklappen)
 
 ## 1. Beladung und Flugrechner

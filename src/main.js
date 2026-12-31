@@ -97,7 +97,7 @@ function feel(P,env,delta,out){
 const cfgFeel=()=>ui.cfg.feel!=='aus'
 function draw(delta){
  const {task,env}=g,P=smoothed(g.P),l=F.head,eye=qrot(P.q,-.53,1.45,-13.9)
- const out=!!g.outside;W.outside=out;W.blur=({aus:0,stark:1.8})[ui.cfg.feel]??1;W.flames=[1,2].map(i=>g.S.fail['fire'+i]>0?1:0);feel(P,env,delta,out);F.layer.style.visibility=out?'hidden':'visible'
+ const out=!!g.outside;W.outside=out;W.livery=ui.cfg.livery;W.blur=({aus:0,stark:1.8})[ui.cfg.feel]??1;W.flames=[1,2].map(i=>g.S.fail['fire'+i]>0?1:0);feel(P,env,delta,out);F.layer.style.visibility=out?'hidden':'visible'
  const M=g.M,way=M?.route&&P.onGround&&!P.towed&&(M.phase==='in'?M.clear.stand:M.clear.taxi)?M.route:null
  if(way!==trail){trail=way;const l=[];if(way)for(let s=0;s<way.len;s+=15){const q=at(way,s);l.push([q.x,q.z])}W.guide(l)}
  W.crew(P.ra<900?crew(Object.create(g,{P:{value:P}})):[])
