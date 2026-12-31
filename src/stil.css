@@ -160,3 +160,4 @@ header{padding:12px 4%}#content,footer{width:94%}#tabs{font-size:12px;white-spac
 #message{max-width:90vw;bottom:calc(var(--bar,80px) + 174px)}
 }
 @media(max-height:510px) and (min-width:561px){nav{flex-wrap:nowrap;overflow-x:auto;justify-content:safe center}#flight #bar button{padding:6px 4px;font-size:12px;flex:none}#viewSel{font-size:11.5px;padding:5px;flex:none}}
+.pass .line{grid-column:1/-1;font-size:19px;color:#b8121b;padding-bottom:9px;border-bottom:3px solid #c8141e;box-shadow:0 3px #0a7a3c;margin-bottom:6px}

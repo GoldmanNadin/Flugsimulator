@@ -30,7 +30,7 @@ export function buildMcdu(P,auto,S,env){
    return {t:'INIT',rows:[
     {sl:'CO RTE',l:R?.from&&R.to?R.from.ap+R.to.ap:'□□□□□□□□',lc:R?C:A,sr:'FROM/TO',r:R?(R.from?.ap||'----')+'/'+(R.to?.ap||'----'):'□□□□/□□□□',rc:R?C:A,dr:x=>{if(!x)return true;const q=/^([A-Z]{4})\/([A-Z]{4})$/.exec(x);if(!q||!d.replan?.(q[1],q[2]))return false}},
     {sl:'ALTN',l:d.altn||'----',sr:'IRS',r:S.aligned?'ALIGNED':'ALIGN '+Math.round(Math.max(...S.ir)*100)+'%',rc:S.aligned?G:A},
-    {sl:'FLT NBR',l:f.flt||'□□□□□□□□',lc:f.flt?C:A,dl:x=>{f.flt=x||'FS320'}},
+    {sl:'FLT NBR',l:f.flt||'□□□□□□□□',lc:f.flt?C:A,dl:x=>{f.flt=x||'APZ320'}},
     {sl:'LAT',l:env.pos?.[0]||'',lc:G,sr:'LONG',r:env.pos?.[1]||'',rc:G},
     {sl:'COST INDEX',l:f.ci!=null?String(f.ci):'□□□',lc:f.ci!=null?C:A,dl:x=>{const v=x?+x:30;if(!(v>=0&&v<=999))return false;f.ci=v},sr:'WIND',r:env.weather.aloft?hdg(env.weather.aloft.dir)+'/'+p3(env.weather.aloft.kt):''},
     {sl:'CRZ FL/TEMP',l:R?fl(R.cruise)+' /'+Math.round(15-.00198*R.cruise+(env.weather.dT||0))+'°':'-----',dl:x=>{if(!R)return false;if(!x)return true;const v=+x.replace(/^FL/,'').split('/')[0]*(+x.replace(/^FL/,'').split('/')[0]<1000?100:1);if(!(v>=5000&&v<=39000))return false;R.cruise=v;relegs(R);if(!P.air&&!d.clear?.alt)auto.fcu.alt=v},r:'INIT B>',rc:W,dr:()=>{m.sub=1}}]}

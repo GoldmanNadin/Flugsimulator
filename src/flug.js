@@ -10,7 +10,7 @@ import {newTurn,sentence,serve} from './abfertigung.js'
 import {SCENES} from './schule.js'
 export const CITY={EDDM:'München',LSZH:'Zürich',LOWS:'Salzburg',LOWI:'Innsbruck',EDNY:'Friedrichshafen',EDJA:'Memmingen',EDDS:'Stuttgart',LOWL:'Linz'}
 export const city=(ap)=>CITY[ap.id||ap]||ap.name||ap
-const ZIFFER=['null','eins','zwo','drei','vier','fünf','sechs','sieben','acht','neun'],SELF='Schweizer drei zwo null'
+const ZIFFER=['null','eins','zwo','drei','vier','fünf','sechs','sieben','acht','neun'],SELF='Appenzell drei zwo null'
 export const say=n=>[...String(n)].map(c=>ZIFFER[c]??c).join(' ')
 const rw=n=>say(n.replace(/[LRC]/,''))+(n.endsWith('L')?' links':n.endsWith('R')?' rechts':n.endsWith('C')?' Mitte':'')
 const height=ft=>ft>=6000?'Flugfläche '+say(String(Math.round(ft/100)).padStart(3,'0')):say(Math.round(ft/1000)).replace('eins','ein')+'tausend Fuß'

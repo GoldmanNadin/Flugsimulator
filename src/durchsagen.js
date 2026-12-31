@@ -4,10 +4,10 @@ import {FT} from './math.js'
 export const WHEN={hand:'Nur auf Knopfdruck',einsteigen:'Beim Einsteigen',fertig:'Wenn alle an Bord sind',start:'Nach dem Start',reise:'Im Reiseflug',sinken:'Beim Sinkflug',gelandet:'Nach der Landung'}
 export const WORDS={name:'Dein Name',ziel:'Zielort',start:'Startort',hoehe:'Höhe in Metern',tempo:'Tempo in km/h',minuten:'Restliche Flugzeit',uhrzeit:'Uhrzeit',temperatur:'Temperatur am Ziel'}
 const FIRST=[
- ['Begrüssung','hand','Guten Tag, meine Damen und Herren, und herzlich willkommen an Bord. Mein Name ist {name}, ich bin heute Ihr Captain auf dem Flug nach {ziel}. Bitte schnallen Sie sich an und lehnen Sie sich zurück.'],
+ ['Begrüssung','hand','Guten Tag, meine Damen und Herren, und herzlich willkommen an Bord von Appenzell Air. Mein Name ist {name}, ich bin heute Ihr Captain auf dem Flug nach {ziel}. Bitte schnallen Sie sich an und lehnen Sie sich zurück.'],
  ['Reiseflug','hand','Hier spricht {name} aus dem Cockpit. Wir fliegen jetzt {hoehe} Meter hoch und sind {tempo} Kilometer pro Stunde schnell. In rund {minuten} Minuten sind wir in {ziel}.'],
  ['Sinkflug','hand','Meine Damen und Herren, wir beginnen jetzt mit dem Sinkflug nach {ziel}. Dort sind es {temperatur} Grad. Bitte schnallen Sie sich wieder an.'],
- ['Nach der Landung','hand','Willkommen in {ziel}. Es ist {uhrzeit} Uhr. Bitte bleiben Sie angeschnallt, bis das Flugzeug steht. Vielen Dank, dass Sie mit uns geflogen sind.'],
+ ['Nach der Landung','hand','Willkommen in {ziel}. Es ist {uhrzeit} Uhr. Bitte bleiben Sie angeschnallt, bis das Flugzeug steht. Vielen Dank, dass Sie mit Appenzell Air geflogen sind.'],
 ]
 export const MAX=600
 export function open(store=globalThis.localStorage){ // Liste lesen und speichern

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const C = (h, mat = 0) => Object.assign(new THREE.Color(h), { mat });
+export const AIRLINE = { name: 'Appenzell Air', body: '#f7f7f5', red: '#c8141e', green: '#0a7a3c' }; // die eigene Fluglinie
 export const LIVERY = [['#f4f6f8', '#0b2f57'], ['#f2f2ee', '#a81f2a'], ['#fbfbfb', '#d9780f'], ['#eef3f4', '#146b4c'], ['#f7f7f9', '#4d3380']];
 function paint(g, f, acc) { // f: Farbe oder Funktion der Lage. mat sagt dem Material, was es ist.
   if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv'); const p = g.attributes.position, n = p.count, c = new Float32Array(n * 3), a = new Float32Array(n * 3), mt = new Float32Array(n);
@@ -29,7 +30,7 @@ function hull(low) { // weiche Kurve durch die Stützstellen
 }
 export const ENGINE = [5.75, -1.42]; // Achse des Triebwerks
 export function airliner({ livery = 0, gear = true, flaps = 0.4, low = false } = {}) {
-  const [b, t] = LIVERY[livery % LIVERY.length], body = C(b, 6), tail = C(t), white = C(b), rubber = C('#17181b', 5), grey = C('#aab0b6'), wingC = C('#b4bac0'), metal = C('#d6dade', 1), steel = C('#8f8a84', 1), fan = C('#1a1d22', 4), dark = C('#0b0c0e', 5), parts = [], foil = low ? THIN : FOIL, add = (g, c) => parts.push(paint(g, c, tail)), move = (g, x, y, z) => { g.translate(x, y, z); return g; };
+  const [b, t, tip = t] = livery === 'own' ? [AIRLINE.body, AIRLINE.red, AIRLINE.green] : LIVERY[livery % LIVERY.length], body = C(b, 6), tail = C(t), white = C(b), rubber = C('#17181b', 5), grey = C('#aab0b6'), wingC = C('#b4bac0'), metal = C('#d6dade', 1), steel = C('#8f8a84', 1), fan = C('#1a1d22', 4), dark = C('#0b0c0e', 5), parts = [], foil = low ? THIN : FOIL, add = (g, c) => parts.push(paint(g, c, tail)), move = (g, x, y, z) => { g.translate(x, y, z); return g; };
   add(loft(hull(low), low ? 18 : 48), body);
   add(move(new THREE.CircleGeometry(0.16, 12), 0, 1.91, 21.41), dark);
   // Verkleidung zwischen Rumpf und Flügel
@@ -37,7 +38,7 @@ export function airliner({ livery = 0, gear = true, flaps = 0.4, low = false } =
   for (const s of [-1, 1]) {
     // Tragfläche mit Knick in der Hinterkante, dann der hochgebogene Sharklet
     const W = [[1.2, -1.12, -4.95, 7.0, 0.92], [2.1, -1.04, -4.5, 6.3, 0.82], [4.2, -0.84, -3.43, 5.1, 0.64], [6.4, -0.62, -2.3, 3.95, 0.48], [9.5, -0.27, -0.72, 3.1, 0.34], [13, 0.2, 1.06, 2.32, 0.25], [16.2, 0.7, 2.7, 1.62, 0.17]], S = [[16.2, 0.7, 2.7, 1.62, 0.17], [16.75, 0.83, 2.99, 1.5, 0.15], [17.2, 1.08, 3.3, 1.36, 0.13], [17.5, 1.45, 3.66, 1.22, 0.11], [17.68, 1.95, 4.12, 1.04, 0.09], [17.82, 2.6, 4.72, 0.82, 0.07], [17.93, 3.2, 5.3, 0.56, 0.04]], n = foil.length, nose = (i) => { const k = Math.floor(i / 2) % (n - 1), m = (foil[k][0] + foil[k + 1][0]) / 2; return m; };
-    add(wing(W, s, foil), (x, y, z, i) => (nose(i) < (low ? 0.06 : 0.11) && Math.abs(x) > 2.4 ? metal : wingC)); add(wing(S, s, foil), tail);
+    add(wing(W, s, foil), (x, y, z, i) => (nose(i) < (low ? 0.06 : 0.11) && Math.abs(x) > 2.4 ? metal : wingC)); add(wing(S, s, foil), C(tip));
     // Klappen: fahren nach hinten und unten
     for (const [x0, y0, z0, c0, x1, y1, z1, c1] of [[2.3, -1.12, 0.62, 1.25, 6.35, -0.7, 0.62, 1.05], [6.5, -0.68, 0.66, 1.05, 12.6, 0.1, 2.44, 0.78]]) { const g = wing([[x0, 0, 0, c0, 0.2], [x1, 0, z1 - z0, c1, 0.15]], 1, THIN), a = flaps * 0.62, p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), k = (x - x0) / (x1 - x0), y = p.getY(i), z = p.getZ(i) - (z1 - z0) * k; p.setXYZ(i, x * s, y0 + (y1 - y0) * k + 0.06 - flaps * 0.34 + y * Math.cos(a) - z * Math.sin(a), z0 + (z1 - z0) * k + flaps * 0.75 + z * Math.cos(a) + y * Math.sin(a)); } if (s < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1], ix[i]]; } g.computeVertexNormals(); add(g, wingC); }
     for (const [x, y, z, l] of [[4.1, -1.1, 0.6, 3.3], [8.4, -0.62, 0.6, 3.0], [12, -0.12, 1.9, 2.6]]) { const q = loft([[-l / 2, 0.05, 0.02], [-l * 0.36, 0, 0.17, 0.13], [-l * 0.1, -0.03, 0.24, 0.17], [l * 0.2, -0.03, 0.19, 0.14], [l * 0.5, 0.02, 0.02]], low ? 6 : 14); q.rotateX(flaps * 0.16); add(move(q, s * x, y - 0.04 - flaps * 0.1, z + 0.5), wingC); }
@@ -55,7 +56,7 @@ export function airliner({ livery = 0, gear = true, flaps = 0.4, low = false } =
     }
   }
   // Seitenleitwerk mit Übergang zum Rumpf
-  add(wing([[0, 2.2, 10.9, 7.75, 0.3], [0, 2.52, 12.35, 6.35, 0.5], [0, 2.95, 13.05, 5.72, 0.52], [0, 5.4, 15.15, 3.92, 0.38], [0, 7.7, 17.1, 2.28, 0.24], [0, 8.02, 17.5, 1.86, 0.14]], 1, foil), tail);
+  add(wing([[0, 2.2, 10.9, 7.75, 0.3], [0, 2.52, 12.35, 6.35, 0.5], [0, 2.95, 13.05, 5.72, 0.52], [0, 5.4, 15.15, 3.92, 0.38], [0, 7.7, 17.1, 2.28, 0.24], [0, 8.02, 17.5, 1.86, 0.14]], 1, foil), livery === 'own' ? white : tail);
   if (gear) { const l = new THREE.CylinderGeometry(0.1, 0.08, 1.7, low ? 6 : 12); add(move(l, 0, -2.0, -11.05), metal); for (const s of [-1, 1]) { add(move(new THREE.BoxGeometry(0.03, 0.5, 0.8), s * 0.36, -1.76, -11.7), white); const w = new THREE.TorusGeometry(0.275, 0.105, low ? 6 : 10, low ? 10 : 22), r = new THREE.CylinderGeometry(0.2, 0.2, 0.15, 14); w.rotateY(Math.PI / 2); r.rotateZ(Math.PI / 2); add(move(w, s * 0.25, -2.97, -11.05), rubber); add(move(r, s * 0.25, -2.97, -11.05), grey); if (!low) { const q = new THREE.CylinderGeometry(0.09, 0.07, 0.1, 12); q.rotateX(Math.PI / 2); add(move(q, s * 0.16, -1.75, -11.2), metal); } } }
   if (!low) for (const [y, z, h] of [[2.45, -8.2, 0.34], [2.46, -2.6, 0.26], [2.46, 5.4, 0.34], [-1.57, -9.4, -0.3], [-1.56, 8.2, -0.26]]) add(wing([[0, y - Math.sign(h) * 0.05, z, 0.42, 0.05], [0, y + h, z + 0.2, 0.2, 0.03]].sort((a, b) => a[1] - b[1]), 1, THIN), white);
   return mergeGeometries(parts);

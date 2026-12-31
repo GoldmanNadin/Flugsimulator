@@ -17,7 +17,7 @@ Ein Cockpit zum Ausprobieren mit sechs Lektionen, 13 Szenarien und frei geplante
 
 Beginnst du auf der Parkposition, siehst du die ganze Abfertigung: Einsteigen, Gepäck, Tanken und Verpflegung. Sie dauert knapp drei Minuten, in echt sind es etwa 40. Mit **Copilot, mach das** geht es schneller. Steht das Terminal nah genug, kommt eine Fluggastbrücke, sonst eine Treppe mit Bus. Erst wenn alle an Bord sind, kannst du um das Zurückschieben bitten. Nach der Landung winkt dich ein Einweiser auf die Position. Mit **Außen** schaust du von draussen zu.
 
-Die Gebäude und Parkpositionen stammen aus der echten Karte. Wo genau die Brücken stehen, berechnet das Spiel selbst. Es zeigt also nicht jede echte Brücke. Die Fluglinie „Gipfel Air“ ist erfunden.
+Die Gebäude und Parkpositionen stammen aus der echten Karte. Wo genau die Brücken stehen, berechnet das Spiel selbst. Es zeigt also nicht jede echte Brücke. Du fliegst für die private Schweizer Fluglinie „Appenzell Air“ in Rot und Grün. Im Funk heisst du „Appenzell drei zwo null“.
 
 ## Eigene Durchsagen
 
