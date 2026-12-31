@@ -13,7 +13,7 @@ export function buildDisplays(P, A_, S_, env) {
   const D = { mcdu: null, nd: { mode: 'ARC', range: 20, terr: false, wx: false, cstr: false, show: 'vord' }, bright: 1 }, cv = {}, auto = A_, sys = S_; let blink = 0, terr = null, terrT = -9;
   for (const [n, w, h] of [['pfd', S, S], ['nd', S, S], ['ewd', S, S], ['sd', S, S], ['mcdu', 480, 440], ['isis', 256, 256], ['fcu', 1024, 128], ['clock', 128, 128]]) { const c = document.createElement('canvas'); c.width = w; c.height = h; cv[n] = c; } D.canvas = cv;
   const ctx = (n) => { const c = cv[n], g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#04060a'; g.fillRect(0, 0, c.width, c.height); g.lineCap = 'butt'; g.lineJoin = 'round'; g.textBaseline = 'middle'; return g; };
-  const txt = (g, s, x, y, col = W, size = 22, al = 'left', w = 500) => { g.fillStyle = col; g.font = `${w} ${size}px "B612", "DejaVu Sans Mono", Consolas, monospace`; g.textAlign = al; g.fillText(s, x, y); };
+  const txt = (g, s, x, y, col = W, size = 22, al = 'left', w = 500) => { g.fillStyle = col; g.font = `${w} ${size}px "B612 Mono", "DejaVu Sans Mono", Consolas, monospace`; g.textAlign = al; g.fillText(s, x, y); };
   const line = (g, pts, col = W, w = 3, close) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); if (close) g.closePath(); g.stroke(); };
   const fill = (g, pts, col) => { g.fillStyle = col; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };
   const arc = (g, x, y, r, a, b, col = W, w = 3) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(x, y, r, a, b); g.stroke(); };

@@ -31,16 +31,26 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
    button('tabs','tab'+i,label,()=>{tab=i;menu()}).classList.toggle('on',tab===i)
   })
   const el=$('content')
+  $('menu').className='t'+tab
   if(tab<2){
    const list=tab?SCENES:LESSONS,done=list.filter(l=>read(l.id)).length,first=list.find(l=>!read(l.id))||list[0]
-   el.innerHTML=tab?'<small>Training · '+done+' von 13 geschafft</small><h1>Szenarien</h1><p class="muted">Wähle einen Flug aus. Vor dem Start kannst du die Aufgabe in Ruhe lesen.</p>':
-    '<div class="hero"><small>Flugschule &nbsp; / &nbsp; Airbus A320neo</small><h1>Dein Platz<br>im Cockpit</h1><p>Vom ersten Blick auf die Instrumente bis zur Landung. Dein Copilot zeigt dir jeden Schritt.</p><button class="primary" id="start">'+(done?'Weiter mit Lektion '+first.id.slice(1):'Erste Lektion starten')+' &nbsp; →</button></div><div class="spread"><h2>Lektionen</h2><p class="muted">'+done+' von 6 geschafft</p></div>'
-   if(!tab)$('start').onclick=()=>start(first)
-   el.insertAdjacentHTML('beforeend','<div class="grid" id="list"></div>')
-   list.forEach((l,i)=>{
-    const b=button('list',l.id,'',()=>tab?intro(l):start(l))
-    b.innerHTML='<div class="spread"><small>'+(read(l.id)?'✓ Geschafft':tab?'Stufe '+l.level+' / 5':'Lektion 0'+(i+1))+'</small><span class="muted">ca. '+l.min+' min</span></div><b>'+l.title+'</b><span class="muted">'+l.sub+'</span>'
-   })
+   if(!tab){ // Lektionen als Wegpunkte auf einer Flugbahn: rollen, steigen, reisen, landen
+    const spots=[[7,88],[23,66],[40,38],[59,16],[77,42],[93,88]],i0=list.indexOf(first)
+    el.innerHTML='<div class="lead"><h1>Dein Platz<br>im Cockpit</h1><p>Vom ersten Blick auf die Instrumente bis zur Landung. Dein Copilot zeigt dir jeden Schritt.</p><button class="primary" id="start">'+(done===6?'Lektion 1 wiederholen':done?'Weiter mit Lektion '+(i0+1):'Erste Lektion starten')+'</button></div><div id="path"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ground" d="M0 88H100"/><path class="way" d="M0 88H7C14 88 17 78 23 66S33 46 40 38 51 16 59 16 71 28 77 42 85 88 93 88H100"/></svg><div id="list"></div></div><p class="progress">'+done+' von 6 Lektionen geschafft</p>'
+    $('start').onclick=()=>start(first)
+    list.forEach((l,i)=>{
+     const b=button('list',l.id,'',()=>start(l)),ok=read(l.id);b.className=ok?'done':l===first?'next':''
+     b.style.left=spots[i][0]+'%';b.style.setProperty('--y',spots[i][1]+'%')
+     b.innerHTML='<i>'+(ok?'✓':i+1)+'</i><span><b>'+l.title+'</b><em>'+l.sub+'</em><em>etwa '+l.min+' Minuten</em></span>'
+    })
+   }else{ // Szenarien als Abflugtafel
+    el.innerHTML='<div class="spread"><h1>Szenarien</h1><p class="progress">'+done+' von 13 geschafft</p></div><div id="board"><div class="row top"><span>Nr.</span><span>Flug</span><span>Stufe</span><span>Dauer</span><span>Status</span></div><div id="list"></div></div>'
+    list.forEach((l,i)=>{
+     const b=button('list',l.id,'',()=>intro(l)),ok=read(l.id);b.className='row'+(ok?' done':'');b.style.setProperty('--i',i)
+     const flap=t=>'<span class="flap">'+[...t].map(c=>'<u>'+c+'</u>').join('')+'</span>'
+     b.innerHTML=flap(String(i+1).padStart(2,'0'))+'<span class="what"><b>'+l.title+'</b><em>'+l.sub+'</em></span><span class="level" role="img" aria-label="Stufe '+l.level+' von 5">'+[1,2,3,4,5].map(n=>'<s class="'+(n<=l.level?'on':'')+'"></s>').join('')+'</span>'+flap(String(l.min).padStart(2,'0'))+'<span class="state">'+(ok?'Geschafft':'Bereit')+'</span>'
+    })
+   }
   }else if(tab===2)free(el)
   else{
    el.innerHTML='<h1>Einstellungen</h1><fieldset id="prefs"><label>Bildqualität<select id="quality">'+options({auto:'Automatisch',niedrig:'Niedrig',mittel:'Mittel',hoch:'Hoch'},cfg.quality)+'</select></label></fieldset><button id="manual">Legende & Anleitung</button>'
@@ -50,7 +60,7 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
     label.innerHTML=t+'<input type="checkbox" '+(cfg[key]?'checked':'')+'>'
     label.onchange=e=>{cfg[key]=e.target.checked;save()};$('prefs').append(label)
    }
-   for(const [id,t,opts,v,set] of [['easy','Steuerung',{an:'Leicht: Nase und Neigung bleiben stehen',aus:'Echt: wie im Airbus'},I.cfg.easy?'an':'aus',v=>I.cfg.easy=v==='an'],
+   for(const [id,t,opts,v,set] of [['easy','Steuerung',{an:'Leicht (hält die Lage)',aus:'Echt wie im Airbus'},I.cfg.easy?'an':'aus',v=>I.cfg.easy=v==='an'],
     ['invert','Pfeiltasten',{aus:'↓ hebt die Nase (wie echt)',an:'↑ hebt die Nase'},I.cfg.invert?'an':'aus',v=>I.cfg.invert=v==='an'],
     ['sens','Empfindlichkeit',{'0.6':'Sanft','1':'Normal','1.4':'Kräftig'},String(I.cfg.sens),v=>I.cfg.sens=+v]]){
     const label=document.createElement('label');label.innerHTML=t+'<select id="'+id+'">'+options(opts,v)+'</select>'
@@ -71,7 +81,7 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
  function free(el){
   const pick=(id,label,opts,v)=>'<label>'+label+'<select id="'+id+'">'+options(opts,v)+'</select></label>'
   const slide=(id,label,min,max,step,v)=>'<label>'+label+'<span class="slide"><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'"><output id="'+id+'V"></output></span></label>'
-  el.innerHTML='<small>Flugplan · A320neo</small><h1>Freier Flug</h1><div class="plan"><fieldset><legend>Strecke</legend>'+pick('from','Abflug',names,'EDDM')+pick('to','Ziel',names,'LSZH')+'<label id="detour">Alpenrunde · ca. 93 Minuten<input type="checkbox" id="scenic"></label>'+pick('place','Beginn',{stand:'Parkposition, Strom läuft',cold:'Parkposition, alles aus',runway:'Auf der Startbahn'},'stand')+pick('rwyDep','Startbahn',{},'')+pick('rwyArr','Landebahn',{},'')+pick('hour','Tageszeit',{6:'Morgens',13:'Mittags',18.5:'Abends',23:'Nachts'},'13')+'</fieldset><fieldset><legend>Wetter</legend>'+pick('weather','Wetter',{klar:'Klar',wolkig:'Einige Wolken',bedeckt:'Bedeckt',regen:'Regen',nebel:'Nebel',gewitter:'Gewitter',schnee:'Schnee'},'wolkig')+slide('windDir','Wind aus',10,360,10,260)+slide('windKt','Windstärke',0,38,1,7)+slide('windGust','Böen dazu',0,20,1,0)+'<p class="muted" id="windInfo"></p></fieldset><fieldset><legend>Beladung</legend>'+slide('pax','Passagiere',0,180,1,150)+slide('cargo','Fracht',0,9000,100,1500)+slide('fuel','Treibstoff',2000,18600,100,6000)+'<button id="fuelAuto">Treibstoff passend berechnen</button><p class="muted" id="loadInfo"></p></fieldset><fieldset><legend>An Bord</legend>'+pick('crew','Aufgaben',{team:'Kapitän mit Copilot',solo:'Alles selbst bedienen'},'team')+pick('radio','Funk',{an:'Mit Freigaben',aus:'Ohne Funk'},'an')+pick('others','Andere Flugzeuge',{an:'Ja',aus:'Nein'},'an')+pick('faults','Pannen',{aus:'Keine',an:'Eine Überraschung'},'aus')+'</fieldset></div><p id="route"></p><p id="planError" class="bad"></p><button class="primary" id="depart">Flug starten →</button>'
+  el.innerHTML='<div class="pass"><div><span>Von</span><b id="passA"></b><em id="nameA"></em></div><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M15 4Q16 0 17 4L18 12 30 19V22L18 18 17 26 21 29V31L16 30 11 31V29L15 26 14 18 2 22V19L14 12Z"/></svg><div><span>Nach</span><b id="passB"></b><em id="nameB"></em></div><p id="route"></p></div><div class="plan"><fieldset><legend>Strecke</legend>'+pick('from','Abflug',names,'EDDM')+pick('to','Ziel',names,'LSZH')+'<label id="detour">Alpenrunde · ca. 93 Minuten<input type="checkbox" id="scenic"></label>'+pick('place','Beginn',{stand:'Parkposition, Strom läuft',cold:'Parkposition, alles aus',runway:'Auf der Startbahn'},'stand')+pick('rwyDep','Startbahn',{},'')+pick('rwyArr','Landebahn',{},'')+pick('hour','Tageszeit',{6:'Morgens',13:'Mittags',18.5:'Abends',23:'Nachts'},'13')+'</fieldset><fieldset><legend>Wetter</legend>'+pick('weather','Wetter',{klar:'Klar',wolkig:'Einige Wolken',bedeckt:'Bedeckt',regen:'Regen',nebel:'Nebel',gewitter:'Gewitter',schnee:'Schnee'},'wolkig')+slide('windDir','Wind aus',10,360,10,260)+slide('windKt','Windstärke',0,38,1,7)+slide('windGust','Böen dazu',0,20,1,0)+'<p class="muted" id="windInfo"></p></fieldset><fieldset><legend>Beladung</legend>'+slide('pax','Passagiere',0,180,1,150)+slide('cargo','Fracht',0,9000,100,1500)+slide('fuel','Treibstoff',2000,18600,100,6000)+'<button id="fuelAuto">Treibstoff passend berechnen</button><p class="muted" id="loadInfo"></p></fieldset><fieldset><legend>An Bord</legend>'+pick('crew','Aufgaben',{team:'Kapitän mit Copilot',solo:'Alles selbst bedienen'},'team')+pick('radio','Funk',{an:'Mit Freigaben',aus:'Ohne Funk'},'an')+pick('others','Andere Flugzeuge',{an:'Ja',aus:'Nein'},'an')+pick('faults','Pannen',{aus:'Keine',an:'Eine Überraschung'},'aus')+'</fieldset></div><p id="planError" class="bad"></p><button class="primary" id="depart">Flug starten →</button>'
   const ap=id=>airports.find(p=>p.id===id);let auto=true
   function rwys(){ // Bahnen passend zum Wind vorschlagen
    for(const [id,sel,kind] of [['rwyDep','from','dep'],['rwyArr','to','arr']]){
@@ -85,6 +95,7 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
    for(const [id,u] of [['windDir','°'],['windKt',' Knoten'],['windGust',' Knoten'],['pax',''],['cargo',' kg'],['fuel',' kg']])$(id+'V').textContent=$(id).value+u
    rwys()
    const rw=(id,key,kind)=>{const n=$(id).value.trim();return n?runway(ap(key),n):suggest(ap(key),kind,w)}
+   $('passA').textContent=a;$('passB').textContent=b;$('nameA').textContent=names[a];$('nameB').textContent=names[b]
    $('detour').hidden=a!=='EDDM'||b!=='LSZH'
    const scenic=!$('detour').hidden&&$('scenic').checked,from=rw('rwyDep',a,'dep'),to=rw('rwyArr',b,'arr')
    if(same){$('route').textContent='Bitte zwei verschiedene Orte wählen.';$('depart').disabled=true;return}
@@ -95,7 +106,7 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
    const say=(r,n)=>{const h=headwind(r,w),c=Math.abs(crosswind(r,w));return n+' '+r.name+': '+Math.round(Math.abs(h))+' Knoten '+(h<0?'Rückenwind':'Gegenwind')+', '+Math.round(c)+' von der Seite'}
    $('windInfo').textContent=say(from,'Start')+' · '+say(to,'Landung')
    $('loadInfo').textContent='Startgewicht '+(q.tow/1000).toFixed(1)+' t von '+LIMIT.mtow/1000+' t · Startstrecke etwa '+t.need+' m, Bahn '+Math.round(from.full)+' m · Mindestens '+need.min+' kg Treibstoff'
-   $('route').textContent=a+' · Bahn '+from.name+' → '+b+' · Bahn '+to.name+' · '+Math.round(r.len/1000)+' km · etwa '+need.time+' Minuten in der Luft'
+   $('route').textContent='Start auf Bahn '+from.name+', Landung auf Bahn '+to.name+' · '+Math.round(r.len/1000)+' km · etwa '+need.time+' Minuten in der Luft'
    const no=[...q.no];if(load.fuel<need.min)no.push('Zu wenig Treibstoff: mindestens '+need.min+' kg.');if(!t.ok)no.push('Die Startbahn ist für dieses Gewicht zu kurz.')
    if(q.tow-need.trip>LIMIT.mlw)no.push('Bei der Landung noch zu schwer: höchstens '+LIMIT.mlw+' kg. Weniger tanken oder weniger laden.')
    if(headwind(from,w)<-15||headwind(to,w)<-10)no.push('Zu viel Rückenwind auf der gewählten Bahn.')

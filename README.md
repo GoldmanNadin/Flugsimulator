@@ -79,6 +79,7 @@ Bei **München → Zürich** kannst du die erfundene **Alpenrunde** wählen. Sie
 - Luftbilder aus Sentinel-2 cloudless 2016 von [EOX](https://s2maps.eu/) (CC BY 4.0, „contains modified Copernicus Sentinel data 2016“), [basemap.at](https://basemap.at/) (CC BY 4.0), swisstopo SWISSIMAGE, Bayerische Vermessungsverwaltung DOP20 (CC BY 4.0) und LGL Baden-Württemberg DOP20 (dl-de/by-2-0). Für das Spiel zugeschnitten und verkleinert.
 - Flughafendaten von OurAirports (gemeinfrei) und © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright) (ODbL).
 - Nachtlichter von NASA Black Marble (gemeinfrei).
+- Schrift [B612](https://github.com/polarsys/b612), für Airbus-Cockpits entwickelt, unter der SIL Open Font License 1.1 (`assets/schrift/LICENSE`).
 - Lizenztexte für [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) und [Datenlizenz Deutschland – Namensnennung 2.0](https://www.govdata.de/dl-de/by-2-0).
 - Geräusche entstehen im Browser. Es werden keine Stimmen oder Musikdateien heruntergeladen.
 

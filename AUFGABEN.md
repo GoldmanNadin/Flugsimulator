@@ -11,6 +11,8 @@
 - [x] Nase und Neigung bleiben nach dem Loslassen stehen, dazu „Leichte“ Steuerung
 - [x] Ablesehilfe mit Wert, Ziel, Taste, Lupe und Ring an der genauen Stelle
 - [x] Warnungen gross und auf Deutsch, mit Schritten und Weg zum Schalter
+- [x] Neues Menü: Flugbahn, Abflugtafel, Bordkarte, Airbus-Schrift B612
+- [ ] Hintergrundbild im Menü durch ein fotoechtes Bild ersetzen
 - [ ] Flug speichern und später weiterfliegen
 - [ ] Leben am Flughafen: Fluggastbrücke, Tankwagen, Gepäckwagen, Einsteigen
 - [ ] Durchsagen und Geräusche in der Kabine

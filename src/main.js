@@ -34,6 +34,7 @@ async function start(task){
  try{
   progress(3,'Landschaft laden')
   await new Promise(resolve=>setTimeout(resolve,80))
+  await Promise.all(['500','700'].map(w=>document.fonts.load(w+' 20px "B612 Mono"').catch(()=>{})))
   land??=await assets.loadLand()
   progress(18,'Himmel und Gelände aufbauen')
   W??=await buildWorld(R,{bytes:assets.bytes,land},assets.airports)
