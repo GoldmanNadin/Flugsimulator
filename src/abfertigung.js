@@ -7,7 +7,7 @@ export const TURN=170,GONE=26             // Dauer der Abfertigung (gerafft) und
 const DOOR=[-1.98,-12.35],SILL=3.02       // vordere linke Tür: Lage und Höhe über Boden
 export const world=(b,x,z)=>{const s=Math.sin(b.h*RAD),c=Math.cos(b.h*RAD);return [b.x+x*c-z*s,b.z+x*s+z*c]}
 const cross=(a,b,c,d)=>{const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0}
-const inside=(p,poly)=>{let k=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [a,b]=poly[i],[d,e]=poly[j];if(b>p[1]!==e>p[1]&&p[0]<(d-a)*(p[1]-b)/(e-b)+a)k=!k}return k}
+export const inside=(p,poly)=>{let k=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [a,b]=poly[i],[d,e]=poly[j];if(b>p[1]!==e>p[1]&&p[0]<(d-a)*(p[1]-b)/(e-b)+a)k=!k}return k}
 const cache=new Map()
 export function dock(ap,b){ // Wo kommt die Fluggastbrücke aus dem Terminal? null: zu weit weg, dann gibt es eine Treppe
  const key=ap.id+Math.round(b.x)+','+Math.round(b.z);if(cache.has(key))return cache.get(key)

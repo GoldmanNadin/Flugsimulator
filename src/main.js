@@ -47,7 +47,7 @@ async function start(task){
   if(!F)F=await buildFoto(R,P,A,S,D,v=>progress(45+v*53,'Cockpit laden'))
   else F.bind(P,A,S,D)
   K=next.K=connect(F,P,A,S,D,C)
-  next.ton=sounds.fx;K.onUse=(id,how)=>{next.use(id);sounds.fx(how==='turn'?'knob':['gear','flaps','thrust'].includes(id)?'lever':'click')};K.go=F.go;K.free=!!task.free
+  next.ton=sounds.fx;K.onUse=(id,how)=>{next.use(id);sounds.fx(how==='turn'?'knob':['gear','flaps','thrust'].includes(id)?'lever':'click')};K.go=F.go;K.free=task.id!=='l1'
   Object.defineProperty(K,'look',{get:()=>({pitch:F.view==='vorn'?-.2:1,yaw:0})})
   resize();F.go('vorn');g=next;acc=0;I.keys.clear()
   ui?.begin(g,K,F);draw(.05);previous=performance.now();status.close();flight.hidden=false

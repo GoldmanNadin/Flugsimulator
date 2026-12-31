@@ -6,6 +6,7 @@ import {CITY as names,suggest} from './flug.js'
 import {fuelPlan,takeoff,weights,headwind,crosswind,LIMIT} from './beladung.js'
 import {CHECKS,status as checkStatus} from './checks.js'
 import {ahead} from './geo.js'
+import {pilot} from './wer.js'
 import {METERS,OVERVIEW,reading} from './lesen.js'
 import {alarms} from './alarm.js'
 import {clamp,NM,RAD,qrot} from './math.js'
@@ -185,6 +186,14 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   if(e<0||l>innerWidth||f<0||t>innerHeight)return
   ring.hidden=false;ring.className=r.done?'good':'';Object.assign(ring.style,{left:l-4+'px',top:t-4+'px',width:e-l+8+'px',height:f-t+8+'px'})
   ring.firstChild.textContent=r.main.name+' '+r.main.now
+ }
+ // Du oder Autopilot: immer sichtbar, auch bei eingeklappter Anleitung
+ function who(){
+  const el=$('wer'),w=pilot(g,{touch:I.used==='finger',invert:I.cfg.invert}),k=w.who+w.t+w.n+w.b
+  if(el.dataset.k===k)return
+  if(w.now&&!el.classList.contains('now'))g.ton?.('chime')
+  el.dataset.k=k;el.className=w.who+(w.now?' now':'')
+  const [b,s,go]=el.children;b.textContent=w.t;s.textContent=w.n;go.hidden=!w.b;go.textContent=w.b||'';go.onclick=()=>{go.blur();K.act('ap1')}
  }
  // Warnungen: Titel, Dringlichkeit, Erklärung und anklickbare Schritte
  function warn(){
@@ -377,7 +386,7 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   const {P,A,C,task}=g,q=g.current(),s=$('pointer')
   phone();if(g.M)mission(q);else $('taxi').hidden=true
   if(q?.live){$('taxi').hidden=false;$('taxi').textContent=q.live(g)}
-  coach(q);warn();outlook();parts(q)
+  coach(q);who();warn();outlook();parts(q)
   if(!I.touch.on){const k=$('pad').offsetWidth*.31;$('dot').style.transform='translate('+P.stick.x*k+'px,'+P.stick.y*k+'px)'}
   if(step!==g.step){
    step=g.step;mark=null;guided=-1

@@ -100,11 +100,13 @@ add(id,Q.at(x,y),[21,15],{label:l,click,st:()=>lit?.()?[['━━','g']]:null})}
  }
 
   X.detent = (d) => { const l = P.onGround ? [-1, 0, DET.clb, DET.flx, DET.toga] : [0, 0.25, 0.5, 0.7, DET.clb, DET.flx, DET.toga], v = P.lever[0]; let n = d > 0 ? l.find((q) => q > v + 0.01) : [...l].reverse().find((q) => q < v - 0.01); if (n == null) n = v; C.levers(n); };
-  K.act = (id, how = 'click', d = 1, big) => { const c = ctl.get(id); if (!c) return false; const f = c[how] || (how === 'push' || how === 'pull' ? c.click : null); if (!f) return false; f(how === 'pull' ? -1 : d, big); c.used = P.time; K.onUse?.(id, how, d); c.upd?.(); return true; };
+  // Jeder Druck bekommt eine Antwort: Name und neue Stellung, bei unwichtigen Schaltern auch, dass nichts weiter passiert.
+  const answer = (c) => { const st = (c.st?.() || []).filter((v, i) => v && !(c.zone === 'a' && !i && v[1] === 'w')), on = c.flip ? (c.flip() === 1 ? 'oben' : c.flip() ? 'Mitte' : 'unten') : st.map((v) => v[0]).filter((v) => v !== '▬▬▬').join(' ') || (st.length ? 'an' : c.st ? 'aus' : ''); A.note = { t: (/^code/.test(c.id) ? 'Taste ' + c.id.slice(4) + ' (Transponder)' : c.n) + (on ? ': ' + on : '') + (c.dummy ? '. Brauchst du beim Fliegen nicht.' : ''), at: P.time, dur: 2.5 }; };
+  K.act = (id, how = 'click', d = 1, big) => { const c = ctl.get(id); if (!c) return false; const f = c[how] || (how === 'push' || how === 'pull' ? c.click : how === 'click' ? c.turn : null); if (!f) return false; const old = A.note; f(how === 'pull' ? -1 : d, big); c.used = P.time; if (A.note === old && !c.screen && !/^k\d|key$/.test(id)) answer(c); K.onUse?.(id, how, d); c.upd?.(); return true; };
 
  for(const c of ctl.values()){
   if("click" in c&&!c.click){
-    let v=0;c.click=d=>v+=d;c.st=()=>[null,v%2?['ON','b']:null]
+    let v=0;c.dummy=true;c.click=d=>v+=d;c.st=()=>[null,v%2?['ON','b']:null]
     if(c.angle){c.angle=()=>v*.3;c.turn=c.click}
     c.t+=' Übungsschalter ohne weitere Wirkung.'
   }

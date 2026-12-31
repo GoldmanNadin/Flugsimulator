@@ -2,7 +2,7 @@
 // Der ganze Zustand steckt in einfachen Daten, damit „30 s zurück“ auch hier funktioniert.
 import {FT,NM,RAD,clamp,diff,toward} from './math.js'
 import {ahead,bearing,dist} from './geo.js'
-import {at,network,onRunway,pickStand,pushLen,pushPlan,pushPose,stands,taxiIn,taxiOut} from './boden.js'
+import {at,network,onRunway,pickStand,pushFree,pushLen,pushPlan,pushPose,stands,taxiIn,taxiOut} from './boden.js'
 import {local} from './nav.js'
 const AWAY=-1e5,EYE=3.35,CALL=['Lufthansa','Austrian','Speedbird','Air France','KLM','Eurowings']
 export function buildTraffic(g){
@@ -40,7 +40,7 @@ export function buildTraffic(g){
  T.start=(o,ap,rwy)=>{ // ein Abflug: fertig zum Zurückschieben
   for(let i=0;i<5;i++){
    const s=stand(ap,s=>!g.M.stand||dist(...s.pos,...g.M.stand.pos)>140);if(!s)return false
-   const r=taxiOut(ap,s,rwy);if(!r||(P.touch?crosses(r,g.M.route):T.clash(r,g.M.route)))continue
+   const r=taxiOut(ap,s,rwy);if(!r||!pushFree(ap,s,r)||(P.touch?crosses(r,g.M.route):T.clash(r,g.M.route)))continue
    Object.assign(o,{st:'push',stand:s,route:r,plan:pushPlan(s,r),s:0,v:0,ground:true,strip:rwy.ap+rwy.name,pitch:0});place(o,...s.pos,s.h);T.keep.push(s.pos);env.world?.free?.(T.keep);return true
   }
   return false
