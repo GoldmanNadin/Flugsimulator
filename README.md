@@ -6,7 +6,7 @@ Ein Cockpit zum Ausprobieren mit sechs Lektionen, 13 Szenarien und frei geplante
 
 ## Öffnen
 
-1. Lade [dist/index.html](dist/index.html) als Datei herunter. Auf GitHub steht dafür oben rechts am Dateirand ein Pfeil nach unten, „Download raw file“. Eine gespeicherte GitHub-Seite funktioniert dafür nicht.
+1. **[Flugsimulator herunterladen](https://github.com/GoldmanNadin/Flugsimulator/releases/latest/download/Flugsimulator-A320neo.html)**: Ein Klick, dann liegt die Datei im Ordner „Downloads“. Kopieren musst du nichts.
 2. Öffne die heruntergeladene Datei per Doppelklick in einem aktuellen Browser, zum Beispiel Chrome oder Edge. Der Browser muss WebGL 2 unterstützen und darf die Grafikbeschleunigung nutzen. Alle Bilder und Flugplätze sind enthalten. Du brauchst keine Internetverbindung.
 3. Wähle **Erste Lektion starten**. Wenn du noch nie im Cockpit gesessen hast, beginne mit dieser Lektion. Das Flugzeug steht mit angezogener Parkbremse auf der Bahn.
 4. Ziehe mit der Maus an einer freien Stelle des Bildes, um dich umzusehen. Auf dem Handy klappt das mit einem Finger. Bei wenig Platz drehe das Gerät quer. Die untere Knopfleiste lässt sich seitlich verschieben. Manche Handy-Dateibetrachter können keine Spiele starten. Öffne die Datei dann direkt in einem geeigneten Browser.

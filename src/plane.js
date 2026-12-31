@@ -151,9 +151,11 @@ export function buildPlane(env) { // env: ground(x,z) → m, wind(dt,…) → [x
     }
     if (P.air && P.law === 'normal' && !main && ra > 3) { // Schutz vor Strömungsabriss und Übergeschwindigkeit
       const am = alphaMax(P.flap) * (1 - 0.35 * smooth(0.45, 0.8, m)), prot = am * 0.8, top = prot + clamp(auto ? 0 : st.y, 0, 1) * (am * 0.94 - prot); qc = Math.min(qc, (top - a) * 1.1 + (G / Vk) * (cl * qS / (P.mass() * G) - cos(e.pitch) * cos(bank)));
-      P.floor = P.floor ? P.floorLatch : a > am * 0.89 && ra > 100 && m < 0.6 && P.eng.some((q2) => q2.on); if (P.floor) P.floorLatch = true;
+      P.floor = P.floor || a > am * 0.89 && ra > 100 && m < 0.6 && P.eng.some((q2) => q2.on);
       if (ias > S.vmo + 6 || m > S.mmo + 0.01) qc = Math.max(qc, 0.012 + (ias - S.vmo - 6) * 0.001);
-    } else if (!P.floorLatch) P.floor = false;
+    }
+    // Notschub (A.FLOOR) nur, solange er gebraucht wird: Mit genug Fahrt gilt wieder die Hebelstellung, sonst bliebe Vollgas für immer.
+    if (P.floor && (P.law !== 'normal' || main || ias > P.speeds().vls + 20 && a < alphaMax(P.flap) * 0.7)) P.floor = false;
     // Seitenruder: Gierdämpfer und Kurvenkoordination, dazu die Pedale
     const ped = clamp(P.pedal + (auto?.yaw || 0), -1, 1), rc = (G / Vk) * sin(bank) * cos(e.pitch), betaGoal = -ped * 9 * RAD * smooth(300, 140, ias);
     // Momente ohne Ruder
