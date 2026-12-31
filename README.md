@@ -6,8 +6,8 @@ Ein Cockpit zum Ausprobieren mit sechs Lektionen, 13 Szenarien und frei geplante
 
 ## Öffnen
 
-1. **[Flugsimulator herunterladen](https://github.com/GoldmanNadin/Flugsimulator/releases/latest/download/Flugsimulator-A320neo.html)**: Ein Klick, dann liegt die Datei im Ordner „Downloads“. Kopieren musst du nichts.
-2. Öffne die heruntergeladene Datei per Doppelklick in einem aktuellen Browser, zum Beispiel Chrome oder Edge. Der Browser muss WebGL 2 unterstützen und darf die Grafikbeschleunigung nutzen. Alle Bilder und Flugplätze sind enthalten. Du brauchst keine Internetverbindung.
+1. **[Flugsimulator herunterladen](https://github.com/GoldmanNadin/Flugsimulator/raw/main/Flugsimulator-A320neo.zip)**: Ein Klick, dann liegt die ZIP-Datei im Ordner „Downloads“. Kopieren musst du nichts.
+2. Öffne die ZIP-Datei per Doppelklick und darin **Flugsimulator-A320neo.html** per Doppelklick. Sie startet im Browser, am besten in Chrome oder Edge. Der Browser muss WebGL 2 unterstützen und darf die Grafikbeschleunigung nutzen. Alle Bilder und Flugplätze sind enthalten. Du brauchst keine Internetverbindung.
 3. Wähle **Erste Lektion starten**. Wenn du noch nie im Cockpit gesessen hast, beginne mit dieser Lektion. Das Flugzeug steht mit angezogener Parkbremse auf der Bahn.
 4. Ziehe mit der Maus an einer freien Stelle des Bildes, um dich umzusehen. Auf dem Handy klappt das mit einem Finger. Bei wenig Platz drehe das Gerät quer. Die untere Knopfleiste lässt sich seitlich verschieben. Manche Handy-Dateibetrachter können keine Spiele starten. Öffne die Datei dann direkt in einem geeigneten Browser.
 
@@ -132,4 +132,4 @@ Mit einer aktuellen Node.js-Version im Projektordner ausführen.
 - `node tools/platzrunde.mjs` fliegt eine Runde ohne Autopilot mit berechneten Steuerbewegungen. `node tools/alpenrunde.mjs` prüft die lange Strecke.
 - `python3 tools/schrift.py` und danach `python3 tools/tasten.py` setzen die Beschriftungen auf den Cockpitfotos und messen die Tasten aus. Nur nötig, wenn neue Ausgangsbilder da sind.
 - `node tools/linienflug.mjs EDDM-LOWS` fliegt eine Strecke von Parkposition zu Parkposition. Mehrere Strecken gehen hintereinander.
-- `npm run build` erzeugt die einzelne Datei `dist/index.html`. Die Originalbilder im Unterordner werden nicht eingepackt.
+- `npm run build` erzeugt die einzelne Datei `dist/index.html` und packt sie in `Flugsimulator-A320neo.zip`. Die Originalbilder im Unterordner werden nicht eingepackt.
