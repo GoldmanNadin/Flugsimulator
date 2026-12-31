@@ -33,3 +33,17 @@ test('Alle Pannen erscheinen auf Deutsch, die Schritte zeigen auf echte Schalter
  for(const v of Object.values(VOICE))for(const s of v.steps)assert.ok(!s.c||K.ctl.has(s.c),v.id+' → '+s.c)
  assert.equal(control('AGENT 1',{id:'fire1'}),'agent21')
 })
+test('Klappenschritt vor dem Start geht auch weiter, wenn F mehrmals gedrückt wurde',()=>{
+ for(const id of ['l3','l6'])for(const f of [1,2,3]){
+  const g=start(LESSONS.find(l=>l.id===id)),q=g.task.steps[0];g.P.flapLever=f
+  if(id==='l6'){assert.ok(!q.ok(g));assert.equal(q.parts.find(x=>!x.ok(g)).c,'ab3');g.P.autobrake=3;assert.equal(q.parts.find(x=>!x.ok(g)).c,'splArm');g.P.spoilArmed=true}
+  assert.ok(q.ok(g),id+' Klappen '+f)
+  g.P.flapLever=4;assert.ok(!q.ok(g));assert.match(q.parts[0].now(g),/Umschalt/)
+ }
+})
+test('Bergwarnung merkt sich, wo der Berg steht',()=>{
+ const g=game({...LESSONS[1],id:'berg'},airports,ground),{P,env}=g
+ let hit=null;for(let a=0;a<360&&!hit;a+=5){const r=a*Math.PI/180,v=[Math.sin(r)*120,0,-Math.cos(r)*120];for(let d=0;d<9e4&&!hit;d+=1500){const x=P.pos[0]+v[0]/120*d,z=P.pos[2]+v[2]/120*d,y=ground(x,z)+250;if(env.ahead({pos:[x,y,z],vel:v}))hit={x,y,z}}}
+ assert.ok(hit,'Berg gefunden');const k=env.peak;assert.ok(k&&Math.abs(k[1]-ground(k[0],k[2]))<1&&Math.hypot(k[0]-hit.x,k[2]-hit.z)<3100)
+ assert.equal(env.ahead({pos:[0,12000,0],vel:[0,0,-120]}),undefined);assert.equal(env.peak,null)
+})

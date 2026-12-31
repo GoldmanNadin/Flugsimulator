@@ -11,6 +11,7 @@ import {ahead} from '../src/geo.js'
 import {FT,NM} from '../src/math.js'
 import {crew,dock,progress,TURN} from '../src/abfertigung.js'
 import {stands} from '../src/boden.js'
+import {controls} from '../src/cockpit.js'
 const {ground}=await loadGround()
 const make=(f={},from='LOWS/15',to='EDDM/26R',help={gear:true,flaps:true,fcu:true})=>game({id:'frei',title:'Test',from,to,at:{type:'runway',flaps:1},hour:12,free:true,help,w:{...LESSONS[0].w,...SKY.wolkig,wind:{dir:150,kt:6}},steps:[],flight:{start:'stand',seed:4,load:{pax:140,cargo:1000,fuel:5500},...f}},airports,ground)
 const go=(g,s,until)=>{for(let i=0;i<s*30;i++){const q=g.current();if(q?.do&&g.elapsed%2<.04)q.do(g);g.tick();if(until?.(g))return true}return false}
@@ -72,7 +73,8 @@ test('Durchstarten: der Turm führt zu einem neuen Anflug',()=>{
 })
 test('Abfertigung: Einsteigen läuft, wartet und geht 30 s zurück',()=>{
  const g=make(),load=g.env.desk.sheet.given,wait=s=>{for(let i=0;i<30*s;i++)g.tick()}
- g.P.parking=false;wait(1);assert.ok(g.P.parking&&g.M.phase==='gate','Bremse bleibt zu, solange die Türen offen sind')
+ const at=[...g.P.pos];g.P.parking=false;wait(3);assert.ok(!g.P.parking,'Hebel ist frei bedienbar')
+ assert.ok(g.M.phase==='gate'&&Math.hypot(g.P.pos[0]-at[0],g.P.pos[2]-at[2])<.3,'Bremsklötze halten das Flugzeug, solange die Türen offen sind');g.P.parking=true
  wait(60);const a=progress(g.M,load).pax;assert.ok(a>20&&a<load.pax);const kinds=new Set(crew(g).map(o=>o.k));for(const k of ['fuel','tug','cart','belt','food','man','cone','chock'])assert.ok(kinds.has(k),k)
  wait(29);assert.ok(progress(g.M,load).pax>a);g.rewind();assert.ok(Math.abs(progress(g.M,load).pax-a)<5)
  wait(TURN);assert.ok(g.M.turn.done);assert.equal(progress(g.M,load).pax,load.pax)
@@ -81,4 +83,22 @@ test('Abfertigung: Einsteigen läuft, wartet und geht 30 s zurück',()=>{
 test('Fluggastbrücken gibt es nur nahe am echten Terminal',()=>{
  let n=0;for(const a of airports)for(const s of stands(a)){const d=dock(a,{x:s.pos[0],z:s.pos[1],h:s.h});if(d){n++;assert.ok(d.d>=9&&d.d<=44&&d.h>=5)}}
  assert.ok(n>80,'Brücken: '+n)
+})
+test('„Zeig mir“ hat im freien Flug bei jedem Schritt ein Ziel, das es im Cockpit gibt',()=>{
+ for(const start of ['cold','stand']){
+  const g=make({start}),K=controls(g.P,g.A,g.S,{nd:{}},g.C),known=id=>/^@/.test(id)||K.ctl.has(id)||['mcdu','nd','stick'].includes(id)
+  for(const q of g.task.steps){
+   if(q.check){for(const x of CHECKS[q.check].list)assert.ok(known(x.c),q.check+' → '+x.c);continue}
+   const id=q.zeig?q.zeig():q.c;assert.ok(id&&known(id),q.t+' → '+id)
+  }
+  const keys=[];for(let id;(id=g.mcdu.next())&&keys.length<20;){keys.push(id);assert.ok(K.ctl.has(id),id);g.mcdu.key(id.replace(/k(ey)?$/,''))}
+  assert.ok(g.mcdu.ready().init&&g.mcdu.ready().perf,'Bordrechner Taste für Taste: '+keys)
+ }
+})
+test('Freier Flug: alle wichtigen Hebel und Knöpfe lassen sich bedienen',()=>{
+ const g=make(),{P,A,S,C}=g,K=controls(P,A,S,{nd:{}},C),press=id=>K.ctl.get(id).click();K.free=true
+ press('gear');assert.equal(P.gearLever,0);for(let i=0;i<60;i++)g.tick();assert.equal(P.gear,1,'Räder bleiben am Boden draussen');press('gear');assert.equal(P.gearLever,1)
+ press('athr');assert.ok(A.athrArmed);press('ap1');assert.equal(A.apWait,1);press('ap1');assert.equal(A.apWait,0)
+ press('agent11');assert.equal(S.squib[0],1);press('apuS');assert.ok(S.sw.apuM&&S.sw.apuS)
+ K.free=false;press('gear');assert.equal(P.gearLever,1,'in Lektionen gesperrt')
 })

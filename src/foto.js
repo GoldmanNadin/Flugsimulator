@@ -3,7 +3,7 @@ import layout from '../assets/foto/flaechen.json'
 import {clamp,RAD} from './math.js'
 import files from 'virtual:foto'
 const presets={
- vorn:['a',2600,1190,48], instrumente:['a',2630,1850,25], fcu:['a',3870,1400,16],
+ vorn:['a',2600,1190,48], fenster:['a',2460,810,36], instrumente:['a',2630,1850,25], fcu:['a',3870,1400,16],
  mitte:['b',2720,1170,45],decke:['c',2048,1510,49],konsole:['d',2048,1400,53],
  mcdu:['d',1740,500,18],links:['l',1360,765,48],rechts:['l',1360,765,48]
 }
@@ -65,7 +65,7 @@ export async function buildFoto(renderer,P,A,S,D,progress=()=>{}){
   pose(...(focus||[X,Y,z]),true)
  }
  F.resize=(a)=>{aspect=a;pose(x,y,zoom,true)}
- F.pan=(dx,dy)=>{const k=page.f*2*Math.tan(zoom*RAD/2)/renderer.domElement.clientHeight;pose(x-dx*k,y-dy*k,zoom)}
+ F.pan=(dx,dy)=>{const k=page.f*2*Math.tan(zoom*RAD/2)/renderer.domElement.clientHeight;const a=x-dx*k,b=y-dy*k;pose(a,b,zoom);return [(x-a)/k,(y-b)/k]} // Rest, der über den Bildrand hinausgeht
  F.zoom=(delta)=>pose(x,y,zoom+delta)
  F.local=({x,y})=>{
   ray.set(x,y,.5).unproject(camera)

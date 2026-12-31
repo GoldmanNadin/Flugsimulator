@@ -5,7 +5,7 @@ import {PREFER,TOWER,buildRoute,ends,local,runway} from './nav.js'
 import {at,locate,names,nextTurn,onRunway,pickStand,pushLen,pushPlan,pushPose,stands,steerAlong,surface,taxiIn,taxiOut} from './boden.js'
 import {bestRunway,fuelPlan,takeoff,weights} from './beladung.js'
 import {buildTraffic} from './verkehr.js'
-import {CHECKS,complete,run} from './checks.js'
+import {CHECKS,complete,run,status} from './checks.js'
 import {newTurn,sentence,serve} from './abfertigung.js'
 import {SCENES} from './schule.js'
 export const CITY={EDDM:'München',LSZH:'Zürich',LOWS:'Salzburg',LOWI:'Innsbruck',EDNY:'Friedrichshafen',EDJA:'Memmingen',EDDS:'Stuttgart',LOWL:'Linz'}
@@ -160,8 +160,10 @@ export function buildFlight(g){
  const holdOn=()=>stopAt()-M.s<5||T&&T.ahead(M.route,M.s)<70
  function groundwork(dt){
   serve(g,dt)
-  if(M.phase==='gate'&&!P.parking&&!M.turn.done){P.parking=true;C.said={t:'Noch nicht, die Türen sind offen. Wir warten, bis alle eingestiegen sind.',at:P.time}}
-  if(M.phase==='gate'&&M.clear.push&&!P.parking){go('push');M.push=0;M.v=0}
+  if(P.parking)M.chock=0
+  if(M.phase==='gate'&&!P.parking&&!M.turn.done)P.brakes.fill(1) // Bremsklötze halten das Flugzeug
+  if(M.phase==='gate'&&!P.parking&&!M.turn.done&&!M.chock){M.chock=1;C.said={t:'Noch nicht, die Türen sind offen. Wir warten, bis alle eingestiegen sind.',at:P.time}}
+  if(M.phase==='gate'&&M.clear.push&&!P.parking&&M.turn.done){go('push');M.push=0;M.v=0}
   if(M.phase==='push'){
    const total=pushLen(M.plan),goal=P.parking||M.push>=total?0:Math.min(1.4,.25+M.push*.1,.2+(total-M.push)*.25);M.v+=clamp(goal-M.v,-.6*dt,.35*dt)
    if(!P.brakes.some(b=>b>.3)){const a=pushPose(M.stand,M.plan,M.push),b=pushPose(M.stand,M.plan,M.push+=M.v*dt);P.towed={v:-M.v,w:diff(b.h,a.h)*RAD/dt};if(M.v<.01)P.towed={v:0,w:0};P.tiller=0
@@ -228,33 +230,34 @@ export function buildFlight(g){
  // ---- Schritte der Anleitung ----
  const first=()=>{const i=options().findIndex(o=>!o.repeat&&!/beenden|Erbitten Flug|Mayday/.test(o.k));return i}
  const answer=()=>{if(R.pending)pick(options().findIndex(o=>o.ok));else{const i=first();if(i>=0)pick(i)}}
- const talk=(t,ok)=>({t,k:'Tasten 8, 9 und 0 oder im Funkfenster antippen',ok,do:answer,funk:1,min:.5})
- const check=(id,t='')=>({t:(t?t+' ':'')+'Checkliste „'+CHECKS[id].t+'“ durchgehen.',k:'Jeder offene Punkt lässt sich im Fenster „Checkliste“ antippen',ok:()=>complete(g,id),do:()=>run(g,id),check:id,min:.5})
+ const roll=()=>P.parking?'parking':P.gs<2?'thrust':'nd' // erst losrollen, dann der grünen Linie auf der Karte folgen
+ const talk=(t,ok)=>({t,k:'Tasten 8, 9 und 0 oder im Funkfenster antippen',ok,do:answer,zeig:()=>'@funk',funk:1,min:.5})
+ const check=(id,t='')=>({t:(t?t+' ':'')+'Checkliste „'+CHECKS[id].t+'“ durchgehen.',k:'Jeder offene Punkt lässt sich im Fenster „Checkliste“ antippen',ok:()=>complete(g,id),do:()=>run(g,id),zeig:()=>status(g,id).find(x=>!x.done)?.c,check:id,min:.5})
  const cold=SCENES.find(s=>s.id==='s13').steps,steps=[]
  if(M.stand){
   if(f.start==='cold')steps.push(...cold.slice(0,9).filter(q=>q.c!=='beacon'))
-  steps.push({t:'Trage im Bordrechner Gewicht und Startdaten ein: INIT, dann PERF. Die Zeilentaste ohne Eingabe übernimmt den Vorschlag.',c:'PERFk',k:'Tasten am Bordrechner anklicken',ok:()=>g.mcdu.ready().init&&g.mcdu.ready().perf,do:()=>g.mcdu.fill(),min:.5})
+  steps.push({t:'Trage im Bordrechner Gewicht und Startdaten ein: INIT, dann PERF. Die Zeilentaste ohne Eingabe übernimmt den Vorschlag.',zeig:()=>g.mcdu.next()||'mcdu',k:'„Zeig mir“ führt dich Taste für Taste',ok:()=>g.mcdu.ready().init&&g.mcdu.ready().perf,do:()=>g.mcdu.fill(),min:.5})
   steps.push(check('cockpit'))
-  steps.push({t:'Warte, bis alle eingestiegen sind und Gepäck und Treibstoff an Bord sind. Mit C siehst du von aussen zu.',k:'„Copilot, mach das“ geht schneller',ok:()=>M.turn.done,do:()=>{M.turn.fast=true},min:.5})
+  steps.push({t:'Warte, bis alle eingestiegen sind und Gepäck und Treibstoff an Bord sind. Mit C siehst du von aussen zu.',k:'„Copilot, mach das“ geht schneller',ok:()=>M.turn.done,do:()=>{M.turn.fast=true},zeig:()=>'@aussen',min:.5})
   if(radio)steps.push(talk('Bitte die Rollkontrolle um das Zurückschieben und bestätige die Freigabe.',()=>M.clear.push))
   steps.push({t:'Parkbremse lösen. Der Schlepper schiebt dich zurück. Am Ende die Parkbremse wieder setzen.',c:'parking',k:'Taste P',ok:()=>M.phase!=='gate'&&M.phase!=='push',do:()=>{if(M.phase==='gate')P.parking=false;else if(M.push>=pushLen(M.plan)-.1)P.parking=true}})
   steps.push(...cold.slice(9,12),check('after'))
   if(radio)steps.push(talk('Bitte um die Rollfreigabe und bestätige den Weg.',()=>M.clear.taxi))
-  steps.push({t:'Rolle zum Rollhalt vor Bahn '+g.from.name+'. Wenig Schub, höchstens 20 Knoten, in Kurven 10. Die grüne Linie auf der Karte zeigt den Weg.',k:'Q und E lenken, W Schub, B bremsen',ok:()=>M.phase==='hold'||M.phase==='line'||M.route.hold-M.s<60,do:()=>{if(!M.auto)g.taxiHelp()},w:'vorn'})
+  steps.push({t:'Rolle zum Rollhalt vor Bahn '+g.from.name+'. Wenig Schub, höchstens 20 Knoten, in Kurven 10. Die grüne Linie auf der Karte zeigt den Weg.',k:'Q und E lenken, W Schub, B bremsen',zeig:roll,ok:()=>M.phase==='hold'||M.phase==='line'||M.route.hold-M.s<60,do:()=>{if(!M.auto)g.taxiHelp()},w:'vorn'})
   steps.push(check('takeoff'))
  }
  if(radio)steps.push(talk('Melde dem Turm, dass du abflugbereit bist, und warte auf die Startfreigabe.',()=>M.clear.takeoff))
- if(M.stand)steps.push({t:'Rolle auf die Bahn und richte die Nase auf die Mittellinie aus.',k:'Q und E lenken',ok:()=>onRunway(home,P.pos[0],P.pos[2],-8)&&Math.abs(diff(P.hdg,g.from.brg))<4&&!M.auto,do:()=>{if(!M.auto)g.taxiHelp()},w:'vorn'})
+ if(M.stand)steps.push({t:'Rolle auf die Bahn und richte die Nase auf die Mittellinie aus.',k:'Q und E lenken',zeig:roll,ok:()=>onRunway(home,P.pos[0],P.pos[2],-8)&&Math.abs(diff(P.hdg,g.from.brg))<4&&!M.auto,do:()=>{if(!M.auto)g.taxiHelp()},w:'vorn'})
  const detent=()=>P.flex?.925:.96
- steps.push({t:'Parkbremse lösen und Startschub setzen: FLX, wenn eine FLEX-Temperatur eingetragen ist, sonst ganz nach vorn (TOGA). Mit den Pedalen auf der Mitte bleiben.',k:'P, dann W halten',c:'thrust',ok:()=>!P.parking&&P.lever[0]>detent()},
-  {t:'Bei VR vorsichtig ziehen und die Nase auf etwa 12 bis 15 Grad anheben.',k:'Pfeil nach unten',ok:()=>P.air&&P.ra>400},
-  {t:'Mit AP 1 folgst du dem Flugplan. Ab 1.500 Fuß über Grund Schub auf CL zurücknehmen.',c:'ap1',ok:()=>P.ra>1500&&P.lever[0]<=.9},check('climb'),
-  {t:'Reiseflug. Beobachte Karte, Treibstoff und Funk. Mit + läuft die Zeit schneller.',ok:()=>P.touch||A.left<24*NM&&A.phase!=='climb'},check('approach'),
-  {t:'Anflug. Klappen und Fahrwerk rechtzeitig ausfahren und die Landefreigabe bestätigen.',ok:()=>P.touch||P.gear===1&&P.flapLever>=3},check('landing'),
-  {t:'Landen. Danach Umkehrschub und bremsen, bis du Rollgeschwindigkeit hast.',k:'S bis Leerlauf, dann R',ok:()=>P.touch&&P.onGround&&P.gs<35},
-  {t:'Rolle bei der nächsten Abzweigung von der Bahn.',k:'Q und E lenken',ok:()=>M.vacated,do:()=>{if(!M.auto)g.taxiHelp()},w:'vorn'})
+ steps.push({t:'Parkbremse lösen und Startschub setzen: FLX, wenn eine FLEX-Temperatur eingetragen ist, sonst ganz nach vorn (TOGA). Mit den Pedalen auf der Mitte bleiben.',k:'P, dann W halten',zeig:()=>P.parking?'parking':'thrust',ok:()=>!P.parking&&P.lever[0]>detent()},
+  {t:'Bei VR vorsichtig ziehen und die Nase auf etwa 12 bis 15 Grad anheben.',zeig:()=>'stick',k:'Pfeil nach unten',ok:()=>P.air&&P.ra>400},
+  {t:'Mit AP 1 folgst du dem Flugplan. Ab 1.500 Fuß über Grund Schub auf CL zurücknehmen.',zeig:()=>A.ap&&P.ra>1500?'thrust':'ap1',ok:()=>P.ra>1500&&P.lever[0]<=.9},check('climb'),
+  {t:'Reiseflug. Beobachte Karte, Treibstoff und Funk. Mit + läuft die Zeit schneller.',zeig:()=>'nd',ok:()=>P.touch||A.left<24*NM&&A.phase!=='climb'},check('approach'),
+  {t:'Anflug. Klappen und Fahrwerk rechtzeitig ausfahren und die Landefreigabe bestätigen.',zeig:()=>P.flapLever<2?'flaps':!P.gearLever?'gear':P.flapLever<3?'flaps':'@funk',ok:()=>P.touch||P.gear===1&&P.flapLever>=3},check('landing'),
+  {t:'Landen. Danach Umkehrschub und bremsen, bis du Rollgeschwindigkeit hast.',zeig:()=>'thrust',k:'S bis Leerlauf, dann R',ok:()=>P.touch&&P.onGround&&P.gs<35},
+  {t:'Rolle bei der nächsten Abzweigung von der Bahn.',k:'Q und E lenken',zeig:roll,ok:()=>M.vacated,do:()=>{if(!M.auto)g.taxiHelp()},w:'vorn'})
  if(radio)steps.push(talk('Melde dich bei der Rollkontrolle und bestätige den Weg zur Parkposition.',()=>M.clear.stand))
- steps.push(check('vacate'),{t:'Rolle zu deiner Parkposition und halte auf dem Punkt an.',k:'Q und E lenken, B bremsen',ok:()=>M.inStand&&dist(...M.inStand.pos,P.pos[0],P.pos[2])<8&&P.gs<1,do:()=>{if(!M.auto)g.taxiHelp()},w:'vorn'},check('parking'))
+ steps.push(check('vacate'),{t:'Rolle zu deiner Parkposition und halte auf dem Punkt an.',k:'Q und E lenken, B bremsen',zeig:roll,ok:()=>M.inStand&&dist(...M.inStand.pos,P.pos[0],P.pos[2])<8&&P.gs<1,do:()=>{if(!M.auto)g.taxiHelp()},w:'vorn'},check('parking'))
  g.task={...task,steps};g.original=task
  g.checkId=()=>g.current()?.check||(!P.air?P.touch?M.vacated?M.clear.stand&&M.route&&M.route.len-M.s<40?'parking':'vacate':'vacate':!running()?'cockpit':M.phase==='hold'||M.phase==='line'?'takeoff':'after':A.phase==='approach'?'landing':A.phase==='descent'?'approach':'climb')
  g.restoreMission=()=>keep()

@@ -2,7 +2,7 @@
 const i=(t,soll,ok,c,run)=>({t,soll,ok,c,do:run})
 export const CHECKS={
  cockpit:{t:'Vor dem Anlassen',list:[
-  i('Flugrechner','EINGETRAGEN',g=>g.mcdu.ready().init&&g.mcdu.ready().perf,'PERFk',g=>g.mcdu.fill()),
+  i('Flugrechner','EINGETRAGEN',g=>g.mcdu.ready().init&&g.mcdu.ready().perf,'mcdu',g=>g.mcdu.fill()),
   i('Anschnallzeichen','AN',({S})=>S.sw.seat,'seat',({S})=>{S.sw.seat=1}),
   i('Rotes Warnlicht','AN',({S})=>S.sw.beacon,'beacon',({S})=>{S.sw.beacon=1}),
   i('Treibstoffpumpen','AN',({S})=>S.sw.pumpL&&S.sw.pumpC&&S.sw.pumpR,'pumpL',({S})=>{S.sw.pumpL=S.sw.pumpC=S.sw.pumpR=1}),
@@ -16,16 +16,16 @@ export const CHECKS={
   i('Enteisung Triebwerke','NACH BEDARF',({S,P})=>!S.nip||P.aiE[0]&&P.aiE[1],'aiE1',({S})=>{S.sw.aiE1=S.sw.aiE2=1})]},
  takeoff:{t:'Vor dem Start',list:[
   i('Autobremse','MAX',({P})=>P.autobrake===3,'ab3',({P})=>{P.autobrake=3}),
-  i('T.O CONFIG','GEPRÜFT',({flags})=>flags.config,'cfg',g=>{g.S.cfgTest=g.P.time;g.flags.config=1}),
+  i('T.O CONFIG','GEPRÜFT',({flags})=>flags.config,'toCfg',g=>{g.S.cfgTest=g.P.time;g.flags.config=1}),
   i('Landelicht und Blitzlicht','AN',({S})=>S.sw.land&&S.sw.strobe,'land',({S})=>{S.sw.land=1;S.sw.nose=2;S.sw.strobe=2}),
   i('Klappen','STARTSTELLUNG',({P,A})=>P.flapLever===(A.perf?.conf||1),'flaps',({P,A})=>{P.flapLever=A.perf?.conf||1})]},
  climb:{t:'Nach dem Start',list:[
   i('Fahrwerk','EIN',({P})=>!P.gearLever,'gear',({P})=>{P.gearLever=0}),
   i('Klappen','NULL',({P})=>!P.flapLever,'flaps',({P})=>{if(P.ias>P.speeds().s)P.flapLever=0}),
   i('Bodenspoiler','ENTSCHÄRFT',({P})=>!P.spoilArmed,'splArm',({P})=>{P.spoilArmed=false}),
-  i('Höhenmesser','GESTELLT',({A})=>A.fcu.std||A.indicated()<5400,'baroL',({A})=>{A.fcu.std=true})]},
+  i('Höhenmesser','GESTELLT',({A})=>A.fcu.std||A.indicated()<5400,'qnh',({A})=>{A.fcu.std=true})]},
  approach:{t:'Anflug',list:[
-  i('Höhenmesser','ORTSDRUCK',({A})=>!A.fcu.std,'baroL',({A})=>{A.fcu.std=false}),
+  i('Höhenmesser','ORTSDRUCK',({A})=>!A.fcu.std,'qnh',({A})=>{A.fcu.std=false}),
   i('Anschnallzeichen','AN',({S})=>S.sw.seat,'seat',({S})=>{S.sw.seat=1}),
   i('Landelicht','AN',({S})=>S.sw.land,'land',({S})=>{S.sw.land=1;S.sw.nose=2}),
   i('Autobremse','GEWÄHLT',({P})=>P.autobrake>0,'ab2',({P})=>{P.autobrake=2})]},

@@ -30,7 +30,15 @@ export function game(task,airports,ground,world){
  const env=g.env={ground,world,traffic:world?.traffic||{list:[]},weather:w,clock:()=>task.hour+g.t/3600,
   inCloud:pos=>w.clouds.some(c=>pos[1]>c.base&&pos[1]<c.top),
   shearNow:p=>w.burst&&Math.hypot(p.pos[0]-w.burst.x,p.pos[2]-w.burst.z)<w.burst.r*1.6,
-  ahead:p=>{for(const t of [8,16,25])if(ground(p.pos[0]+p.vel[0]*t,p.pos[2]+p.vel[2]*t)>p.pos[1]+p.vel[1]*t-40)return t<17?2:1}
+  ahead:p=>{ // Berg auf dem Flugweg; env.peak merkt sich die Stelle für die Markierung im Fenster
+   env.peak=null
+   for(const t of [8,16,25]){const x=p.pos[0]+p.vel[0]*t,z=p.pos[2]+p.vel[2]*t,y=ground(x,z);if(y>p.pos[1]+p.vel[1]*t-40){env.peak=[x,y,z];return t<17?2:1}}
+  },
+  hidden:p=>{ // Steckt der Berg in Wolken oder Nebel?
+   const k=env.peak;if(!k)return false
+   const d=Math.hypot(k[0]-p.pos[0],k[2]-p.pos[2]),lo=Math.min(k[1],p.pos[1]),hi=Math.max(k[1],p.pos[1])
+   return d>(w.vis||4e4)*.7||!!w.fog&&lo<w.fog.top&&d>w.fog.vis||w.clouds.some(c=>c.cover>=.5&&hi>c.base&&lo<c.top)||!!world?.inCloud?.(p.pos)
+  }
  }
  env.wind=buildWind(w,env).at
  const P=g.P=buildPlane(env),A=g.A=buildAuto(P,env),S=g.S=buildSystems(P,A,env),C=g.C=buildCopilot(P,A)

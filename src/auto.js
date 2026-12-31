@@ -6,7 +6,7 @@ export const DET = { idle: 0, clb: 0.88, flx: 0.94, toga: 1 };
 
 export function buildAuto(P, env) {
   const A = {
-    ap: false, ap1: false, ap2: false, exped: false, athr: false, athrArmed: false, fd: true, lat: null, vert: null, latArm: null, vertArm: [], thr: '', phase: 'preflight', route: null, i: 1, rwy: null, app: false, landMode: false,
+    ap: false, ap1: false, ap2: false, apWait: 0, exped: false, athr: false, athrArmed: false, fd: true, lat: null, vert: null, latArm: null, vertArm: [], thr: '', phase: 'preflight', route: null, i: 1, rwy: null, app: false, landMode: false,
     fcu: { spd: null, hdg: null, alt: 5000, vs: null, std: false, qnh: 1013 }, // null = vom Rechner geführt (Punkt-Anzeige)
     guid: { roll: 0, gamma: 0 }, target: 0, v: null, dev: null, note: null, off: 0, decel: 17 * NM, todo: null, dh: 200, toga: false, energy: 0, box: [0, 0],
   };
@@ -31,7 +31,7 @@ export function buildAuto(P, env) {
   A.pullAlt = () => { A.fcu.vs = null; A.vert = A.fcu.alt > A.indicated() ? 'OP CLB' : 'OP DES'; dropGs(); }; A.pushAlt = () => { A.fcu.vs = null; if (A.lat !== 'NAV') return A.pullAlt(); A.vert = A.fcu.alt > A.indicated() ? 'CLB' : 'DES'; dropGs(); };
   A.pullVs = (v) => { A.fcu.vs = clamp(v ?? Math.round(P.vs / 100) * 100, -6000, 6000); A.vert = 'V/S'; dropGs(); }; A.pushVs = () => A.pullVs(0);
   const dropGs = () => { if (A.vertArm[0] !== 'G/S') A.vertArm = A.app ? ['G/S'] : []; };
-  A.appr = () => { if (A.lat === 'LOC' || A.lat === 'LOC*' || A.app) { A.app = false; A.latArm = null; A.vertArm = []; if (A.lat?.startsWith('LOC')) A.pullHdg(); if (A.vert?.startsWith('G/S')) A.pullVs(); return; } if (!A.rwy?.ils) return say('Für diese Bahn gibt es keine Landehilfe'); if (P.ra < 400) return; A.app = true; A.latArm = 'LOC'; A.vertArm = ['G/S']; if (A.phase !== 'approach') A.phase = 'approach'; };
+  A.appr = () => { if (A.lat === 'LOC' || A.lat === 'LOC*' || A.app) { A.app = false; A.latArm = null; A.vertArm = []; if (A.lat?.startsWith('LOC')) A.pullHdg(); if (A.vert?.startsWith('G/S')) A.pullVs(); return; } if (!A.rwy?.ils) return say('Für diese Bahn gibt es keine Landehilfe'); if (P.ra < 400) return say('Der Anflug lässt sich erst ab 400 Fuss über Grund vorwählen'); A.app = true; A.latArm = 'LOC'; A.vertArm = ['G/S']; if (A.phase !== 'approach') A.phase = 'approach'; };
   A.goAround = () => { A.app = false; A.landMode = false; A.latArm = null; A.vertArm = []; A.lat = 'GA TRK'; A.gaTrk = A.rwy ? A.rwy.brg : P.track; A.vert = 'SRS'; A.phase = 'goaround'; A.fcu.hdg = A.fcu.spd = null; A.v2ga = Math.max(P.ias, P.speeds().vapp); gaLeg = null; say('Durchstarten: Autopilot und Leitbalken führen nach oben'); };
   A.around = () => { // Platzrunde zurück zum selben Anflug
     const r = A.rwy; if (!r || !A.route) return; const legs = A.route.legs, k = legs.findIndex((l) => l.star), star = legs.slice(k < 0 ? -1 : k).filter((l) => !/^B/.test(l.name)), p = [P.pos[0], P.pos[2]], dir = r.brg, s = local(r, ...p).right > 0 ? 1 : -1, first = star[0], mk = (name, x, z, alt) => ({ name, x, z, alt, star: true });
@@ -109,6 +109,7 @@ export function buildAuto(P, env) {
     A.guid = { roll, gamma: g, pitch: clamp(P.pitch + (g - P.gamma) * 1.2, -12, 19) }; P.auto = A.ap ? (A.lat === 'ROLL OUT' ? { roll: 0, derot: true, yaw: 0 } : { roll, gamma: g, gain, yaw }) : null;
     // ---- Schubregler ----
     const lvr = top; A.lvr = lvr >= DET.toga - 0.01 ? 'TOGA' : lvr >= DET.flx - 0.015 ? 'FLX' : lvr >= DET.clb - 0.02 ? 'CLB' : lvr < 0 ? 'REV' : lvr < 0.02 ? 'IDLE' : 'MAN';
+    if (A.apWait && P.air && P.ra > 130) { const n = A.apWait; A.apWait = 0; if (!A.ap) A.apOn(n); }
     if (A.athrArmed && P.air && lvr <= DET.clb + 0.01 && lvr > 0.05) A.athrOn(); if (A.athr && lvr <= 0.02 && (P.onGround || P.ra < 60)) { A.athr = false; P.athr = null; } if (P.floor && !A.athr && P.eng[0].on) A.athr = true;
     if (A.athr && !P.floor) {
       const climb = ['OP CLB', 'CLB', 'SRS'].includes(A.vert), des = A.vert === 'OP DES' || (A.vert === 'DES' && (A.vdev ?? 0) > -60 && ias > A.target - 3); if (lvr > DET.clb + 0.01) { P.athr = null; A.thr = A.lvr === 'TOGA' ? 'MAN TOGA' : 'MAN FLX'; }

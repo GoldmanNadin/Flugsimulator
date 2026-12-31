@@ -136,6 +136,13 @@ export function buildMcdu(P,auto,S,env){
   if(what!=='init')press('PERF',0,['L1','L2','L3','R3','R4'])
   ;[m.page,m.sub,m.scratch]=old
  }
+ // Nächste Taste für „Zeig mir“, bis alles eingetragen ist
+ m.next=()=>{
+  const f=perf(),r=m.ready()
+  if(!r.init){if(m.page!=='INIT')return 'INITkey';if(!f.flt)return m.sub?'NEXTkey':'L3k';if(!m.sub)return 'NEXTkey';return f.zfw?'R2k':'R1k'}
+  if(!r.perf){if(m.page!=='PERF')return 'PERFkey';if(m.sub)return 'NEXTkey';return f.v1?f.vr?'L3k':'L2k':'L1k'}
+  return null
+ }
  m.ready=()=>{const f=perf();return {init:!!(f.flt&&f.zfw&&f.block),perf:!!(f.v1&&f.vr&&f.v2)}}
  m.draw=(g,txt)=>{
   const v=m.view();txt(g,v.t,240,22,W,22,'center')

@@ -13,19 +13,35 @@ import {Vector3} from 'three'
 const $=id=>document.getElementById(id)
 const read=id=>{try{return localStorage.getItem('flug.'+id)}catch{return null}}
 const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])
-const views={vorn:'Captain',mitte:'Cockpit',instrumente:'Anzeigen',fcu:'Autopilot',mcdu:'Rechner',decke:'Decke',konsole:'Konsole',links:'Links',rechts:'Rechts',aussen:'Außen'}
+const views={vorn:'Captain',mitte:'Cockpit',instrumente:'Anzeigen',fcu:'Autopilot',mcdu:'Rechner',decke:'Decke',konsole:'Konsole',fenster:'Fenster',links:'Links',rechts:'Rechts',aussen:'Außen'}
 const screens={pfd:'Fluglage, Tempo und Höhe',nd:'Karte und Flugweg',ewd:'Triebwerke und Warnungen',sd:'Bordsysteme',isis:'Ersatzanzeige',mcdu:'Flugrechner',clock:'Uhr'}
 const options=(values,v)=>Object.entries(values).map(([id,t])=>'<option value="'+id+'" '+(id===v?'selected':'')+'>'+t+'</option>').join('')
 function button(parent,id,label,fn){
  const b=document.createElement('button');b.id=id;b.textContent=label;b.onclick=e=>{b.blur();fn(e)};$(parent).append(b);return b
 }
 export function buildUI({I,start,pause,rewind,speed,airports,resize}){
- let tab=0,g,F,K,step,mark,alarmed=''
+ let tab=0,g,F,K,step,mark,alarmed='',shown=null,guided=-1
  const cfg={units:false,stick:true,buttons:true,sound:true,speech:true,quality:'auto',livery:'blau',feel:matchMedia('(prefers-reduced-motion:reduce)').matches?'aus':'normal'}
  try{Object.assign(cfg,JSON.parse(read('cfg')||'{}'))}catch{}
  const save=()=>{try{localStorage.setItem('flug.cfg',JSON.stringify(cfg))}catch{}}
  const out={menu,cfg,begin,update,orbit:{yaw:25,pitch:12,d:52}}
  const look=id=>{g.outside=id==='aussen';if(!g.outside)F.go(id)}
+ // Umschauen ohne Leiste: von der Decke über Fenster, Captain und Anzeigen bis zur Konsole
+ const LEVELS=['decke','fenster','vorn','instrumente','konsole'],LEVEL={mitte:2,fcu:2,mcdu:4,links:2,rechts:2}
+ function turn(dir){
+  if(g.outside)return look('vorn')
+  const v=F.view,i=LEVEL[v]??LEVELS.indexOf(v)
+  if(dir==='links'||dir==='rechts')look(v===(dir==='links'?'rechts':'links')?'vorn':dir)
+  else look(LEVELS[clamp(i+(dir==='hoch'?-1:1),0,4)])
+ }
+ // Wer über den Bildrand hinaus zieht, schaut in den nächsten Bereich.
+ let pull=null
+ function past([x,y]=[0,0],dx,dy){
+  if(pull?.drag!==I.drag)pull={drag:I.drag,x:0,y:0}
+  if(Math.abs(dy)>=Math.abs(dx))pull.y=y*pull.y<0?0:pull.y+y;else pull.x=x*pull.x<0?0:pull.x+x
+  const n=F.current.n,v=F.view,to=Math.abs(pull.y)>90?pull.y>0?(n==='d'?'vorn':/[abl]/.test(n)?'decke':0):n==='c'?'vorn':/[abl]/.test(n)?'konsole':0:Math.abs(pull.x)>90&&/[abl]/.test(n)?pull.x>0?(v==='rechts'?'vorn':v!=='links'&&'links'):v==='links'?'vorn':v!=='rechts'&&'rechts':0
+  if(to){look(to);pull.done=1}
+ }
  function menu(){
   g=null
   $('tabs').replaceChildren()
@@ -130,7 +146,7 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   $('fuel').oninput=()=>{auto=false;plan()};$('fuelAuto').onclick=()=>{auto=true;plan()};plan()
  }
  function legend(){
-  dialog('<small>A320neo · Legende</small><h2>So steuerst du</h2><p>Auf eine freie Stelle klicken und ziehen, um dich umzusehen. Mausrad oder zwei Finger zum Zoomen. Ein Klick vergrößert eine Anzeige. Mit „Captain“ kommst du zurück.</p><p><b>Fliegen</b> · Ziehe den Kreis links nach unten, um die Nase anzuheben. Schiebe ihn nach links oder rechts für eine Kurve. Der Balken daneben regelt den Schub.</p><p><b>Schalten</b> · Anklicken zum Umschalten. Drehknöpfe mit dem Mausrad verstellen. Drücken folgt dem Flugplan, Ziehen übernimmt deinen Wert. Auf dem Handy antippen und die Tasten nutzen.</p><p><b>Anzeige</b> · Blau ist Himmel, Braun Boden. Links Tempo in Knoten, rechts Höhe in Fuß. Auf der Karte folgt dein Flugzeug der grünen Linie. Gelbe Pfeile markieren das Ziel der Aufgabe.</p><p><b>Autopilot</b> · AP 1 hält den Flugweg. SPD ist das Tempo, HDG der Kurs, ALT die Höhe und V/S das Steigen oder Sinken pro Minute. CL ist die Schubstellung für den Steigflug.</p><p>↓ / ↑ Nase heben / senken · ← / → Kurve · Q/E lenken · W/S Schub · R Umkehrschub · B bremsen · P Parkbremse · G Fahrwerk · F / Umschalt+F Klappen · A Autopilot · X Wischer · T Schubregelung · L Landelicht · V Bremsklappen · M Maussteuerung · C Außenansicht · O Copilot rollt · 8, 9, 0 Funk · 1–7 Ansichten · +/− Zeit · Esc Pause</p>')
+  dialog('<small>A320neo · Legende</small><h2>So steuerst du</h2><p>Auf eine freie Stelle klicken und ziehen, um dich umzusehen. Mausrad oder zwei Finger zum Zoomen. Ein Klick vergrößert eine Anzeige. Mit „Captain“ kommst du zurück. Ziehst du über den Bildrand hinaus, schaust du zur Decke, zur Konsole oder zur Seite. Das geht auch mit Bild ↑, Bild ↓, Pos1 und Ende. Taste H gibt freie Sicht aus dem Fenster.</p><p><b>Fliegen</b> · Ziehe den Kreis links nach unten, um die Nase anzuheben. Schiebe ihn nach links oder rechts für eine Kurve. Der Balken daneben regelt den Schub.</p><p><b>Schalten</b> · Anklicken zum Umschalten. Drehknöpfe mit dem Mausrad verstellen. Drücken folgt dem Flugplan, Ziehen übernimmt deinen Wert. Auf dem Handy antippen und die Tasten nutzen.</p><p><b>Anzeige</b> · Blau ist Himmel, Braun Boden. Links Tempo in Knoten, rechts Höhe in Fuß. Auf der Karte folgt dein Flugzeug der grünen Linie. Gelbe Pfeile markieren das Ziel der Aufgabe.</p><p><b>Autopilot</b> · AP 1 hält den Flugweg. SPD ist das Tempo, HDG der Kurs, ALT die Höhe und V/S das Steigen oder Sinken pro Minute. CL ist die Schubstellung für den Steigflug.</p><p>↓ / ↑ Nase heben / senken · ← / → Kurve · Q/E lenken · W/S Schub · R Umkehrschub · B bremsen · P Parkbremse · G Fahrwerk · F / Umschalt+F Klappen · A Autopilot · X Wischer · T Schubregelung · L Landelicht · V Bremsklappen · M Maussteuerung · C Außenansicht · O Copilot rollt · 8, 9, 0 Funk · 1–7 Ansichten · +/− Zeit · Esc Pause</p>')
  }
  // Alle wichtigen Zahlen auf einem Bild, jede mit Nummer genau an ihrer Stelle
  function overview(){
@@ -176,12 +192,13 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   g.quiet=(g.quiet||[]).filter(id=>ids.includes(id))
   const top=l.find(a=>!g.quiet.includes(a.id))||l[0],small=top&&g.quiet.includes(top.id)
   el.hidden=!top;if(!top){if(alarmed&&(mark==='mWarn'||mark==='mCaut'))mark=null;alarmed='';el.dataset.k='';return}
-  const k=top.id+small+top.steps.map(s=>+!!s.done)+ids
+  const hid=/^v-(terr|pull)/.test(top.id)&&g.env.hidden(g.P)
+  const k=top.id+small+hid+top.steps.map(s=>+!!s.done)+ids
   if(alarmed!==top.id){alarmed=top.id;if(/^[a-z]/.test(top.id)&&!top.id.startsWith('v-')&&!g.task.steps.length)mark=top.lvl===3?'mWarn':'mCaut'}
   if(el.dataset.k===k)return
   el.dataset.k=k;el.className=(top.lvl===3?'red':'yellow')+(small?' small':'')
   const next=top.steps.findIndex(s=>!s.done)
-  el.innerHTML='<div class="head"><span class="sign">'+(top.lvl===3?'SOFORT HANDELN':'BEACHTEN')+'</span><small>'+esc(top.en)+'</small></div><h3>'+esc(top.t)+'</h3>'+(small?'':'<p>'+esc(top.de)+'</p><div id="todo"></div>')+(l.length>1?'<p class="more">Ausserdem: '+l.filter(a=>a!==top).map(a=>esc(a.t)).join(' · ')+'</p>':'')
+  el.innerHTML='<div class="head"><span class="sign">'+(top.lvl===3?'SOFORT HANDELN':'BEACHTEN')+'</span><small>'+esc(top.en)+'</small></div><h3>'+esc(top.t)+'</h3>'+(small?'':'<p>'+esc(top.de)+(hid?' Du siehst ihn schlecht, weil er in Wolken, Nebel oder Dunst liegt. Vertrau der Warnung.':'')+'</p><div id="todo"></div>')+(l.length>1?'<p class="more">Ausserdem: '+l.filter(a=>a!==top).map(a=>esc(a.t)).join(' · ')+'</p>':'')
   if(!small)top.steps.forEach((s,i)=>{
    const b=document.createElement(s.c?'button':'div');b.className=s.done?'done':i===next?'next':'';b.innerHTML='<span>'+(s.done?'✓':i+1+'.')+' '+esc(s.de)+'</span>'+(s.c&&!s.done?'<em>Zeigen</em>':'')
    if(s.c)b.onclick=()=>{b.blur();if(K.find(s.c)){if(g.outside)look('vorn');K.show(s.c);mark=s.c}}
@@ -192,9 +209,34 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   if(!small){add('Verstanden, Ton aus',()=>{g.quiet.push(top.id);g.S.cancel('warn');g.S.cancel('caution');el.dataset.k=''});if(!top.id.startsWith('v-'))add('Wo leuchtet es?',()=>{const id=top.lvl===3?'mWarn':'mCaut';if(g.outside)look('vorn');K.show(id);mark=id})}
   else add('Schritte zeigen',()=>{g.quiet=g.quiet.filter(i=>i!==top.id);el.dataset.k=''})
  }
+ // Freie Sicht: In der Fenster-Ansicht und bei Bergwarnung rücken alle Karten vom Fenster weg.
+ let danger='',calm=0
+ function outlook(){
+  const {P,S,env}=g,id=alarms(g).find(a=>/^v-(terr|pull)/.test(a.id))?.id,el=$('peak')
+  if(id){
+   calm=P.time
+   if(!danger){danger='an';if(!g.outside&&!['vorn','fenster','mitte'].includes(F.view)){danger=F.view;F.go('vorn')}}
+  }else if(danger&&(P.time-calm>4||P.time<calm)){if(danger!=='an'&&F.view==='vorn'&&!g.outside)F.go(danger);danger=''}
+  const c=$('flight').classList;c.toggle('frei',!!danger||F.view==='fenster'&&!g.outside);c.toggle('berg',!!danger)
+  $('free').classList.toggle('on',F.view==='fenster'&&!g.outside);$('turn').hidden=g.outside
+  el.hidden=true;const k=S.terrain&&env.peak;if(!k||!danger||g.outside||!/[abl]/.test(F.current.n))return
+  const [a,b,w,o]=P.q,e=qrot(P.q,-.53,1.45,-13.9),d=k.map((v,i)=>v-P.pos[i]-e[i]),h=F.head.clone().invert(),u=new Vector3(...qrot([-a,-b,-w,o],...d)).applyQuaternion(h),front=u.z<0;u.applyMatrix4(F.camera.projectionMatrix)
+  if(!front||Math.abs(u.x)>.96||Math.abs(u.y)>.96)return
+  el.hidden=false;el.style.left=(u.x+1)*50+'%';el.style.top=(1-u.y)*50+'%'
+  el.firstChild.textContent='Berg · '+(Math.hypot(...d)/1000).toFixed(1).replace('.',',')+' km'
+ }
+ // Schritt mit mehreren Handgriffen: zeigt, was schon stimmt und was noch fehlt.
+ function parts(q){
+  if(g.M)return
+  const el=$('check');el.hidden=!q?.parts;if(!q?.parts)return
+  const l=q.parts.map(x=>({...x,done:!!x.ok(g)})),k=l.map(x=>x.done+x.now(g)).join()+g.step
+  if(el.dataset.k===k)return
+  el.dataset.k=k;el.replaceChildren()
+  for(const x of l){const b=document.createElement('button');b.className=x.done?'done':'';b.innerHTML='<span>'+(x.done?'✓':'○')+' '+x.t+'</span><span>'+(x.done?'':x.now(g))+'</span>';b.onclick=()=>{b.blur();if(!x.done){if(g.outside)look('vorn');K.show(x.c);mark=x.c}};el.append(b)}
+ }
  function begin(next,k,f){
-  alarmed=''
-  g=next;K=k;F=f;step=-1;mark=null
+  alarmed=danger='';pull=null
+  g=next;K=k;F=f;step=guided=-1;mark=null
   $('read').dataset.k='';$('message').textContent='';$('detail').hidden=false;$('fold').textContent='−'
   $('tip').hidden=$('pointer').hidden=$('aim').hidden=true
   $('actions').hidden=!cfg.buttons;$('pad').hidden=$('thr').hidden=!cfg.stick
@@ -203,23 +245,35 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
    c.n=screens[c.id.replace(/2$/,'')]||'Anzeige';c.t='Zum Vergrößern anklicken.';c.click=()=>K.show(c.id)
    if(!K.ctl.has(c.id))K.ctl.set(c.id,c)
   }
-  g.show=()=>{
+  // „Zeig mir“: führt durch alle offenen Handgriffe des Schritts, auch durch Checklisten und den Bordrechner.
+  const target=()=>{
    const q=g.current()
-   let id=q?.c
-   if(g.task.id==='l6'&&g.step===0&&g.P.flapLever===1)id=g.P.autobrake!==3?'ab3':'splArm'
+   let id=q?.zeig?q.zeig():q?.c
+   if(q?.parts)id=q.parts.find(x=>!x.ok(g))?.c||id
+   if(id==='mcdu')id=g.mcdu?.next()||id
    if(id==='ir1')id=['ir1','ir2','ir3'].find(k=>!g.S.sw[k])||id
-   if(id==='pumpL')id=['pumpL','pumpC','pumpR'].find(k=>!g.S.sw[k])||id
-   if(id==='mode'&&g.step===12&&!g.S.sw.mode)id='apuBleed'
+   if(id==='pumpL'){const off=q.check==='parking';id=['pumpL','pumpC','pumpR'].find(k=>off?g.S.sw[k]:!g.S.sw[k])||id}
+   if(id==='land'&&q.check)id=q.check==='vacate'?g.S.sw.land?'land':'strobe':g.S.sw.land?'strobe':'land'
+   if(id==='mode'&&g.task.id==='s13'&&g.step===12&&!g.S.sw.mode)id='apuBleed'
+   return id
+  }
+  g.show=(again)=>{
+   const q=g.current(),id=target();shown=id
+   if(!again)guided=g.step
+   if(id==='@aussen')return look('aussen')
+   if(g.outside)look('vorn')
+   if(id==='@funk'){mark=null;const f=$('funk');if(g.original?.flight.radio!==false)f.hidden=false;f.classList.remove('ruf');void f.offsetWidth;f.classList.add('ruf');return}
    if(id&&K.find(id)){K.show(id);mark=id}
    else F.go(typeof q?.w==='string'?q.w:'vorn')
   }
+  g.guide=()=>{if(guided===g.step&&target()!==shown)g.show(true)}
   $('funk').hidden=!g.funk||g.original?.flight.radio===false;$('funk').dataset.n='';$('check').hidden=true;$('check').dataset.k=''
   $('history')?.remove()
   const history=button('detail','history','Bisherige Schritte',()=>{
    dialog('<h2>'+g.task.title+'</h2>'+g.task.steps.slice(0,g.step+1).map((q,i)=>'<p><b>'+(i+1)+'.</b> '+q.t+'</p>').join(''))
   });history.hidden=!g.task.steps.length
-  $('keys').append(history);$('show').onclick=g.show;$('help').onclick=()=>g.help()
-  $('fold').onclick=()=>{$('detail').hidden=!$('detail').hidden;$('fold').textContent=$('detail').hidden?'+':'−'}
+  $('keys').append(history);$('show').onclick=()=>g.show();$('help').onclick=()=>g.help()
+  $('fold').onclick=()=>{if($('flight').classList.contains('frei')){look('vorn');return}$('detail').hidden=!$('detail').hidden;$('fold').textContent=$('detail').hidden?'+':'−'}
   $('bar').replaceChildren();$('actions').replaceChildren();g.outside=false
   const bar=(id,t,fn)=>button('bar',id,t,fn)
   bar('pause','Pause',pause);bar('plan','Flugplan',()=>{
@@ -233,6 +287,8 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   $('bar').insertAdjacentHTML('beforeend','<span id="views"></span><select id="viewSel" aria-label="Ansicht wählen">'+options(views,'vorn')+'</select>')
   for(const [id,t] of Object.entries(views))button('views',id,t,()=>look(id))
   $('viewSel').onchange=e=>{look(e.target.value);e.target.blur()}
+  bar('free','Freie Sicht',()=>look(F.view==='fenster'&&!g.outside?'vorn':'fenster'))
+  $('turn').replaceChildren();for(const [d,t,n] of [['links','‹','Nach links schauen'],['hoch','⌃','Nach oben schauen'],['runter','⌄','Nach unten schauen'],['rechts','›','Nach rechts schauen']]){button('turn','turn'+d,t,()=>turn(d));$('turn'+d).ariaLabel=$('turn'+d).title=n}
   bar('out','−',()=>F.zoom(5));bar('in','+',()=>F.zoom(-5));bar('rate','1×',()=>speed());bar('back','↶ 30 s',rewind)
   bar('sound','Ton',()=>{cfg.sound=!cfg.sound;save();out.audio?.()})
   const act=(id,t,fn)=>button('actions',id,t,fn)
@@ -261,7 +317,7 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   }else K.act(c.id,c.push?(d<0?'pull':'push'):'click',d,shift)
  }
  Object.assign(I.on,{
-  zoom:d=>{if(g?.outside)out.orbit.d=clamp(out.orbit.d*(1+d*.02),24,400);else F?.zoom(d)},look:(x,y)=>{if(g){if(g.outside){out.orbit.yaw-=x*.3;out.orbit.pitch=clamp(out.orbit.pitch+y*.25,-20,85)}else F.pan(x,y);g.mem.look+=Math.hypot(x,y)/140}},
+  zoom:d=>{if(g?.outside)out.orbit.d=clamp(out.orbit.d*(1+d*.02),24,400);else F?.zoom(d)},look:(x,y)=>{if(g){if(g.outside){out.orbit.yaw-=x*.3;out.orbit.pitch=clamp(out.orbit.pitch+y*.25,-20,85)}else if(!(pull?.done&&pull.drag===I.drag))past(F.pan(x,y),x,y);g.mem.look+=Math.hypot(x,y)/140}},
   wheel:(d,b,p)=>{if(!g||g.paused)return;if(g.outside)return out.orbit.d=clamp(out.orbit.d*(1-d*.08),24,400);const c=K.pick(p);if(c?.turn)K.act(c.id,'turn',d,b);else F.zoom(-d*2)},
   grab:p=>{if(g?.outside)return;const c=K?.pick(p);if(c?.id==='stick')return {drag:(dy,dx)=>{I.touch={on:true,x:clamp(I.touch.x+dx/46,-1,1),y:clamp(I.touch.y+dy/46,-1,1)}}};return c},
   click:use,thrust,push:d=>thrust(g.P.lever[0]+d),up:code=>{if(g&&['KeyW','KeyS'].includes(code))I.snap(g.P)},
@@ -273,6 +329,8 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
    if(id)K.act(id,'click',shift?-1:1)
    if(code==='KeyM')I.mouse=!I.mouse
    if(code==='KeyC')look(g.outside?'vorn':'aussen')
+   if(code==='KeyH')look(F.view==='fenster'&&!g.outside?'vorn':'fenster')
+   const dir={PageUp:'hoch',PageDown:'runter',Home:'links',End:'rechts'}[code];if(dir)turn(dir)
    if(code==='KeyO'&&g.M)g.taxiHelp()
    if(/^Digit[890]/.test(code)&&g.funk)g.funk.pick('890'.indexOf(code.at(-1)))
    if(/^Digit[1-7]/.test(code))look(Object.keys(views)[+code.at(-1)-1])
@@ -288,10 +346,10 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   }
   const id=q?.check||g.showCheck&&g.checkId();$('check').hidden=!id
   if(id){
-   const list=checkStatus(g,id),k=id+list.map(x=>+x.done).join('')
+   const list=checkStatus(g,id),k=id+g.P.flapLever+list.map(x=>+x.done).join('')
    if($('check').dataset.k!==k){
     $('check').dataset.k=k;$('check').innerHTML='<b>'+CHECKS[id].t+'</b>'
-    for(const x of list){const b=document.createElement('button');b.className=x.done?'done':'';b.innerHTML='<span>'+(x.done?'✓':'○')+' '+x.t+'</span><span>'+x.soll+'</span>';b.onclick=()=>{b.blur();if(!x.done&&K.find(x.c)){look('vorn');K.show(x.c);mark=x.c}};$('check').append(b)}
+    for(const x of list){const b=document.createElement('button');b.className=x.done?'done':'';b.innerHTML='<span>'+(x.done?'✓':'○')+' '+x.t+'</span><span>'+x.soll+(x.c==='flaps'&&!x.done?' · jetzt '+g.P.flapLever:'')+'</span>';b.onclick=()=>{b.blur();if(!x.done&&K.find(x.c)){look('vorn');K.show(x.c);mark=x.c}};$('check').append(b)}
    }
   }
   const t=g.turnInfo();$('taxi').hidden=!t;if(t)$('taxi').textContent=t
@@ -301,18 +359,19 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   if(g!==next)return
   const {P,A,C,task}=g,q=g.current(),s=$('pointer')
   if(g.M)mission(q)
-  coach(q);warn()
+  coach(q);warn();outlook();parts(q)
   if(!I.touch.on){const k=$('pad').offsetWidth*.31;$('dot').style.transform='translate('+P.stick.x*k+'px,'+P.stick.y*k+'px)'}
   if(step!==g.step){
-   step=g.step;mark=null
+   step=g.step;mark=null;guided=-1
    $('count').textContent=q?'Schritt '+(step+1)+' / '+task.steps.length:'Freier Flug'
    $('title').textContent=task.title
    $('instruction').textContent=q?.t||task.brief||'Du fliegst selbst. Der Flugplan zeigt die nächsten Ziele.'
    $('hint').textContent=((navigator.maxTouchPoints&&q?.touch)||q?.k||'').replace(/[↓↑]/g,c=>I.cfg.invert?c==='↓'?'↑':'↓':c)
-   $('help').hidden=!q?.do;$('show').hidden=!q||!(q.c||q.w)
+   $('help').hidden=!q?.do;$('show').hidden=!q||!(q.c||q.w||q.zeig)
    if(task.id==='l1'&&step>0&&step<8||task.id==='s13'&&q?.c)g.show()
    else if(q?.w==='vorn')F.go('vorn')
   }
+  g.guide()
   const c=K.find(mark),p=c&&F.screen(c.x,c.y)
   s.hidden=g.outside||!$('ring').hidden&&/^(pfd|fcu)/.test(mark||'')||!p||!F.current.items.includes(c)||Math.abs(p.x)>1||Math.abs(p.y)>1
   if(!s.hidden){s.style.left=(p.x+1)*50+'%';s.style.top=(1-p.y)*50+'%'}

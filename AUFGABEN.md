@@ -13,7 +13,12 @@
 - [x] Warnungen gross und auf Deutsch, mit Schritten und Weg zum Schalter
 - [x] Neues Menü: Flugbahn, Abflugtafel, Bordkarte, Airbus-Schrift B612
 - [x] Grafik: Hausfassaden, Lack mit Schmutz, Wellen, Wolken von innen, Leuchten, Feuer, Bewegungsunschärfe
-- [ ] Hintergrundbild im Menü durch ein fotoechtes Bild ersetzen
+- [x] Hintergrundbild im Menü durch ein fotoechtes Bild ersetzen
+- [x] Bergwarnung: freie Sicht aus dem Fenster und Markierung am Berg
+- [x] Umschauen im Cockpit durch Ziehen, Pfeile und Tasten statt nur über die Leiste
+- [x] Freier Flug: alle wichtigen Hebel und Knöpfe bedienbar, „Zeig mir“ bei jedem Schritt
+- [x] Klappenschritt vor dem Start hängt nicht mehr nach mehrmals F
+- [x] Tiefere Männerstimme für dich am Funk und für deine Durchsagen
 - [ ] Flug speichern und später weiterfliegen
 - [x] Leben am Flughafen: Fluggastbrücke, Treppe und Bus, Tankwagen, Gepäckwagen, Verpflegung, Schlepper, Einweiser und Einsteigen
 - [x] Flugzeug neu gebaut: echte Rumpfform, Cockpitscheiben um die Nase, gebogene Flügelspitzen, Triebwerke mit Tiefe

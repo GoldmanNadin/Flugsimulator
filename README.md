@@ -27,7 +27,9 @@ Texte und Aufnahmen bleiben in deinem Browser auf diesem Gerät. Löschst du die
 
 ## Dein erster Flug im Spiel
 
-- **Zeig mir** dreht den Blick zum gesuchten Schalter. Ein gelber Pfeil markiert ihn. **Copilot, mach das** übernimmt ausgewählte Schritte. Die Anleitung bleibt stehen, bis der Schritt erledigt ist. Über **Bisherige Schritte** kannst du zurücklesen.
+- **Zeig mir** dreht den Blick zum gesuchten Schalter. Ein gelber Pfeil markiert ihn. Bei Checklisten und am Bordrechner springt der Pfeil nach jedem Handgriff zum nächsten. Bei Funkschritten blinkt das Funkfenster. **Copilot, mach das** übernimmt ausgewählte Schritte. Die Anleitung bleibt stehen, bis der Schritt erledigt ist. Über **Bisherige Schritte** kannst du zurücklesen.
+- **Umschauen:** Auf eine freie Stelle klicken und ziehen. Ziehst du über den Bildrand hinaus, schaust du weiter zur Decke, zur Konsole oder zur Seite. Das geht auch mit den vier Pfeilen über der Leiste.
+- **Freie Sicht** (Taste H) zeigt das grosse Fenster. Alle Karten rücken zur Seite. Bei einer Bergwarnung passiert das von selbst, und ein roter Kreis zeigt, wo der Berg steht.
 - **Captain** bringt dich zur Sicht auf die Bahn zurück. **Cockpit** zeigt die Mitte. Über **Anzeigen**, **Autopilot**, **Rechner**, **Decke** und **Konsole** kommst du direkt zu den Instrumenten. Vergrößere mit dem Mausrad oder zwei Fingern. Über einem Drehknopf verstellt das Rad den Wert.
 - **Anzeigen** zeigen Fluglage und Karte. Blau ist der Himmel, Braun der Boden. Links steht das Tempo in Knoten, rechts die Höhe in Fuß über dem Meer. Bei Stillstand kann der Fahrtmesser wegen des Windes etwas anzeigen. Die Karte zeigt die Route grün. NM bedeutet Seemeilen. Eine Seemeile entspricht 1,852 km.
 - **Stick** blendet den Steuerkreis links ein oder aus. Ziehe den Punkt nach unten, um die Nase anzuheben. Die Seite bestimmt die Kurvenrichtung. Der Balken daneben steuert den Schub. **Tasten** blendet die zusätzlichen Knöpfe rechts ein oder aus.
@@ -46,6 +48,7 @@ Wähle zwei Orte aus München (EDDM), Salzburg (LOWS), Innsbruck (LOWI), Zürich
 - **Beladung:** Du wählst Passagiere, Fracht und Treibstoff. Das Spiel rechnet daraus Gewicht, Startgeschwindigkeiten und Verbrauch.
 - **Wetter:** Wind, Böen, Wolken, Regen, Nebel oder Schnee. Das Spiel schlägt die passende Bahn vor.
 - **Am Boden:** Ein Schlepper schiebt dich zurück. Danach rollst du mit Karte, grüner Linie und Hinweisen zur Bahn. Nach der Landung rollst du zur Parkposition und stellst die Triebwerke ab. Der Copilot kann das Rollen übernehmen.
+- **Alle Knöpfe** sind im freien Flug bedienbar, auch wenn sie gerade nichts bringen. Unmögliches passiert trotzdem nicht: Die Räder fahren zum Beispiel erst nach dem Abheben ein.
 - **Funk:** Für Zurückschieben, Rollen, Start, Höhen und Landung brauchst du eine Freigabe. Du wählst die richtige Antwort aus. Wer ohne Freigabe handelt, wird ermahnt.
 - **Checklisten:** Für jede Flugphase gibt es eine Liste, die der Copilot mit dir abhakt.
 - **Andere Flugzeuge** rollen, starten und landen. Manchmal musst du warten.
@@ -77,6 +80,9 @@ Bei **München → Zürich** kannst du die erfundene **Alpenrunde** wählen. Sie
 | V | Bremsklappen |
 | M | Mit der Maus steuern oder wieder umsehen |
 | 1 / 2 / 3 | Pilotensicht / Mitte / Anzeigen |
+| H | Freie Sicht aus dem Fenster |
+| Bild ↑ / Bild ↓ | Nach oben / unten schauen, von der Decke bis zur Konsole |
+| Pos1 / Ende | Nach links / rechts schauen |
 | 8 / 9 / 0 | Antwort im Funk wählen |
 | C | Aussenansicht |
 | O | Copilot rollt |
@@ -96,7 +102,7 @@ Bei **München → Zürich** kannst du die erfundene **Alpenrunde** wählen. Sie
 
 ## Bilder und Daten
 
-- Cockpitbilder aus dem Projekt, mit Higgsfield (Nano Banana 3) erzeugt und für die Simulation bearbeitet. Es sind keine echten Aufnahmen. Das Startbild stammt aus dem laufenden Simulator.
+- Cockpitbilder aus dem Projekt, mit Higgsfield (Nano Banana 3) erzeugt und für die Simulation bearbeitet. Es sind keine echten Aufnahmen. Auch das Startbild ist mit Higgsfield erzeugt, nach einer Vorlage aus dem Simulator.
 - Gelände aus Terrain Tiles von Mapzen und AWS.
 - Luftbilder aus Sentinel-2 cloudless 2016 von [EOX](https://s2maps.eu/) (CC BY 4.0, „contains modified Copernicus Sentinel data 2016“), [basemap.at](https://basemap.at/) (CC BY 4.0), swisstopo SWISSIMAGE, Bayerische Vermessungsverwaltung DOP20 (CC BY 4.0) und LGL Baden-Württemberg DOP20 (dl-de/by-2-0). Für das Spiel zugeschnitten und verkleinert.
 - Flughafendaten von OurAirports (gemeinfrei) und © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright) (ODbL).
