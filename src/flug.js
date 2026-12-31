@@ -2,6 +2,7 @@
 import {FT,NM,KT,RAD,clamp,diff} from './math.js'
 import {ahead,bearing,dist,magnetic} from './geo.js'
 import {PREFER,TOWER,buildRoute,ends,local,runway} from './nav.js'
+import {loop} from './landung.js'
 import {at,locate,names,nextTurn,onRunway,pickStand,pushFree,pushLen,pushPlan,pushPose,stands,steerAlong,surface,taxiIn,taxiOut} from './boden.js'
 import {bestRunway,fuelPlan,takeoff,weights} from './beladung.js'
 import {buildTraffic} from './verkehr.js'
@@ -118,14 +119,15 @@ export function buildFlight(g){
  const blocked=()=>{if(P.touch)return;const o=T?.busy(g.from,7400);return o&&(o.st==='final'?'warten Sie, '+o.name+' landet noch vor Ihnen':'warten Sie, '+o.name+' ist noch auf der Bahn')}
  env.desk.funk={now:station,on:radio,get last(){return R.last},get station(){return R.station||station()},options,pick,get log(){return R.log}}
  g.funk=env.desk.funk
+ g.again=away=>{const h=loop(g);M.arounds=(M.arounds||0)+1;M.told=false;M.clear.app=M.clear.land=!radio;R.pending=R.soon=R.later=null;C.limit=null;go('air');R.station=station()
+    last(R.station.name,SELF+(away?', Durchstarten verstanden':', Sie sind zu hoch, brechen Sie den Anflug ab')+'. Fliegen Sie auf '+height(h)+' zum Gegenanflug für einen neuen Anflug.')
+ }
  function funk(dt){
   // Durchgestartet oder viel zu hoch über der Bahn: der Turm führt zu einem neuen Anflug
   if(M.phase==='final'&&P.air&&!P.touch&&A.rwy&&A.route){
    const l=local(g.to,...[P.pos[0],P.pos[2]]),over=l.along>-600&&P.ra>600&&Math.abs(l.right)<4000&&A.phase!=='goaround',away=A.phase==='climb'
    if(over||away){
-    A.app=A.landMode=false;A.latArm=null;A.vertArm=[];A.fcu.hdg=null;A.around();const h=Math.max(A.route.legs.find(q=>q.star&&q.alt)?.alt||5000,Math.ceil(g.to.elevFt/1000)*1000+3000)
-    A.fcu.alt=h;A.pullAlt();M.arounds=(M.arounds||0)+1;M.told=false;M.clear.app=M.clear.land=!radio;R.pending=R.soon=R.later=null;C.limit=null;go('air');R.station=station()
-    last(R.station.name,SELF+(away?', Durchstarten verstanden':', Sie sind zu hoch, brechen Sie den Anflug ab')+'. Fliegen Sie auf '+height(h)+' zum Gegenanflug für einen neuen Anflug.')
+    g.again(away)
    }
   }
   if(!radio){for(const k of ['push','taxi','takeoff','climb','desc','app','land','stand'])M.clear[k]=true;C.limit=null;return}

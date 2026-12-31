@@ -215,3 +215,7 @@ header{padding:12px 4%}#content,footer{width:94%}#tabs{font-size:12px;white-spac
 @media(max-width:900px),(max-height:510px){#wer{padding:4px 8px;margin-bottom:6px}#wer b{font-size:12px}#wer span{font-size:11px}#guide #wer button{padding:2px 8px;min-height:0}}
 #message{z-index:6}
 @media(max-height:510px){#message:not(:empty){bottom:auto;top:calc(var(--info,58px) + 14px);left:auto;right:4px;transform:none;max-width:44vw}}
+#wer p{grid-column:1/3;display:flex;gap:4px;align-items:center;margin:4px 0 0;font-size:11px}#wer p[hidden]{display:none}
+#wer p em{font-style:normal;margin-right:6px;opacity:.85}#wer p i{flex:1;height:4px;border-radius:2px;background:#ffffff30}#wer p i.ok{background:#5fe08a}#wer p i.on{background:var(--c)}
+#wer.now b{font-size:17px}.frei #wer p{display:none}
+@media(max-width:900px),(max-height:510px){#wer.now b{font-size:13px}#wer p{margin-top:2px;font-size:10px}}

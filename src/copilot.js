@@ -9,8 +9,11 @@ export function buildCopilot(P, A) {
   const flap = (n) => { if (P.flapLever !== n) { P.flapLever = n; say(n > (C.last ?? 0) ? `Klappen ${FLAPS[n]}` : n ? `Klappen auf ${FLAPS[n]} einfahren` : 'Klappen eingefahren', 'flap' + n + A.phase); C.last = n; C.wait = P.time + 4; } };
   C.levers = (v) => { C.lever = v; };
   C.update = (dt) => {
-    const v = P.speeds(), all = C.help.fly, H = C.help, left = A.left ?? 1e9, up = A.phase === 'takeoff' || A.phase === 'goaround' || A.phase === 'climb';
+    const v = P.speeds(), all = C.help.fly, H = C.help, left = A.left ?? 1e9, up = A.phase === 'takeoff' || A.phase === 'goaround' || A.phase === 'climb' || A.phase === 'descent' && left > 18 * NM && P.vs > -300;
     if (C.lever != null) { for (const i of [0, 1]) P.lever[i] = toward(P.lever[i], C.lever, dt * 0.7); if (Math.abs(P.lever[0] - C.lever) < 0.001 && Math.abs(P.lever[1] - C.lever) < 0.001) C.lever = null; }
+    // Vergessener Schub beim Aufsetzen: Sonst hüpft das Flugzeug über die ganze Bahn. Vollgas heisst Durchstarten und bleibt.
+    const idle = A.phase === 'approach' && P.lever[0] > 0.03 && P.lever[0] < DET.flx && C.lever == null; C.low = idle && (P.touch || P.ra < 15) ? (C.low || 0) + dt : 0;
+    if (H.fcu && C.low > 2) { C.lever = 0; C.low = 0; A.note = { t: 'Der Copilot nimmt den Schub auf 0', at: P.time }; }
     if ((C.wait || 0) > P.time) return; if (C.wait > P.time + 60) C.wait = 0;
     if ((H.gear || all) && P.air && up && P.gearLever && P.ra > 80 && P.vs > 250) { P.gearLever = 0; say('Positive Steigrate, Fahrwerk ein', 'gearup' + A.phase); }
     if ((H.flaps || all) && P.air && A.phase === 'goaround' && P.flapLever === 4 && P.vs > -200) flap(3);

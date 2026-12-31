@@ -7,6 +7,7 @@ import {fuelPlan,takeoff,weights,headwind,crosswind,LIMIT} from './beladung.js'
 import {CHECKS,status as checkStatus} from './checks.js'
 import {ahead} from './geo.js'
 import {pilot} from './wer.js'
+import {PARTS} from './landung.js'
 import {METERS,OVERVIEW,reading} from './lesen.js'
 import {alarms} from './alarm.js'
 import {clamp,NM,RAD,qrot} from './math.js'
@@ -188,16 +189,18 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   ring.firstChild.textContent=r.main.name+' '+r.main.now
  }
  // Du oder Autopilot: immer sichtbar, auch bei eingeklappter Anleitung
+ let whoAt=-9
  function who(){
-  const el=$('wer'),w=pilot(g,{touch:I.used==='finger',invert:I.cfg.invert}),k=w.who+w.t+w.n+w.b
-  if(el.dataset.k===k)return
+  const el=$('wer'),w=pilot(g,{touch:I.used==='finger',invert:I.cfg.invert}),k=w.who+w.t+w.n+w.b+w.part
+  if(el.dataset.k===k||!w.now&&el.dataset.t!==w.t&&g.P.time>=whoAt&&g.P.time-whoAt<.9)return // kurze Wechsel nicht flackern lassen
+  if(el.dataset.t!==w.t)whoAt=g.P.time;el.dataset.t=w.t
   if(w.now&&!el.classList.contains('now'))g.ton?.('chime')
-  el.dataset.k=k;el.className=w.who+(w.now?' now':'')
-  const [b,s,go]=el.children;b.textContent=w.t;s.textContent=w.n;go.hidden=!w.b;go.textContent=w.b||'';go.onclick=()=>{go.blur();K.act('ap1')}
+  el.dataset.k=k;el.className=w.who+(w.now?' now':'');$('instruction').hidden=!!(w.now&&w.act&&/durchst|neu anf/.test(w.t))
+  const [b,s,go,dots]=el.children;dots.hidden=!w.part;dots.innerHTML=w.part?'<em>Landung '+w.part+' von '+PARTS+'</em>'+Array.from({length:PARTS},(_,i)=>'<i class="'+(i+1<w.part?'ok':i+1===w.part?'on':'')+'"></i>').join(''):'';b.textContent=w.t;s.textContent=w.n;go.hidden=!w.b;go.textContent=w.b||'';go.onclick=()=>{go.blur();w.act?w.act():K.act('ap1')};el.onclick=e=>{if(w.c&&e.target!==go&&K.find(w.c)){look('vorn');K.show(w.c)}}
  }
  // Warnungen: Titel, Dringlichkeit, Erklärung und anklickbare Schritte
  function warn(){
-  const l=alarms(g),el=$('alarm'),ids=l.map(a=>a.id)
+  const l=alarms(g).filter(a=>!/AP OFF/.test(a.en)||g.A.lost?.why),el=$('alarm'),ids=l.map(a=>a.id)
   g.quiet=(g.quiet||[]).filter(id=>ids.includes(id))
   const top=l.find(a=>!g.quiet.includes(a.id))||l[0],small=top&&g.quiet.includes(top.id)
   el.hidden=!top;if(!top){if(alarmed&&(mark==='mWarn'||mark==='mCaut'))mark=null;alarmed='';el.dataset.k='';return}
@@ -403,7 +406,7 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   s.hidden=g.outside||!$('ring').hidden&&/^(pfd|fcu)/.test(mark||'')||!p||!F.current.items.includes(c)||Math.abs(p.x)>1||Math.abs(p.y)>1
   if(!s.hidden){s.style.left=(p.x+1)*50+'%';s.style.top=(1-p.y)*50+'%'}
   const aim=$('aim');aim.hidden=true
-  if(task.gates&&A.dev&&A.dev.d<12000&&A.dev.d>300&&P.air&&F.view==='vorn'&&!g.outside){
+  if((task.gates||(g.M||task.free)&&!A.ap&&A.phase==='approach')&&A.dev&&A.dev.d<12000&&A.dev.d>300&&P.air&&F.view==='vorn'&&!g.outside){
    const r=g.to,d=Math.max(0,A.dev.d-650),[x,z]=ahead(r.tx,r.tz,r.brg,-d)
    const [a,b,c,w]=P.q,v=qrot([-a,-b,-c,w],x-P.pos[0],r.elev+3.1+d*Math.tan(r.gs*RAD)-P.pos[1],z-P.pos[2])
    const u=new Vector3(...v).project(F.camera)

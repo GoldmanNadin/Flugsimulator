@@ -40,6 +40,8 @@
 - [x] Beim Triebwerksstart zeigt der Schritt live, was noch fehlt und wie weit der Start ist
 - [x] Anzeige „Du steuerst“ oder „Autopilot fliegt“ mit genauem Zeitpunkt zum Wechseln
 - [x] Alle Knöpfe drückbar, jeder zeigt eine Antwort
+- [x] Landeführung: für jeden Moment eine klare Anweisung mit Knopf, auch wenn man zu hoch oder schon vorbei ist
+- [x] Reiseflughöhe passt zur Strecke, der Sinkflug beginnt rechtzeitig
 - [x] Flugzeuge stehen nie im Gebäude oder auf der Wiese, Beton und gelbe Leitlinie an jedem Platz
 - [x] Notschub (A.FLOOR) schaltet sich mit genug Fahrt wieder ab, vorher blieb Vollgas an
 - [x] Direkter Download auf GitHub mit einem Klick

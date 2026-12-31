@@ -23,6 +23,10 @@ Die Gebäude und Parkpositionen stammen aus der echten Karte. Wo genau die Brüc
 
 Oben in der Anleitung steht immer, wer steuert. **Orange** heisst: Du steuerst. **Blau** heisst: Der Autopilot fliegt, Hände weg vom Stick. Darunter steht, wann das wechselt, mit laufender Zahl. Blinkt das Feld gelb, bist du jetzt dran. Vor der Landung schaltest du den Autopilot bei 500 Fuss über dem Boden aus. Nur bei dichtem Nebel auf Bahnen mit Blindlandung landet er selbst.
 
+### Landen
+
+Vom Sinkflug bis zum Stillstand sagt dir das Feld immer genau eine Sache, zum Beispiel „JETZT sinken“, „JETZT Klappen 2“, „Etwas nach links“ oder „JETZT Schub auf 0“. Der Knopf daneben macht es für dich. Der Balken „Landung 3 von 6“ zeigt, wie weit du bist. Bist du zu hoch oder schon über der Bahn, steht dort „JETZT durchstarten“ oder „JETZT neu anfliegen“. Der Knopf fliegt dann eine Runde und bringt dich zurück zur Bahn.
+
 Du kannst jeden Knopf drücken, auch wenn du ihn nicht brauchst. Unten steht dann kurz, was er tut. Nur in der ersten Übung bleibt das Fahrwerk am Boden gesperrt.
 
 ## Mit Lotsen und Kabine sprechen

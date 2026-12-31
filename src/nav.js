@@ -73,7 +73,7 @@ export function buildRoute({ from, to, cruise, scenic = false }) { // from, to =
     ].map(([x,z],i)=>({name:'ALP'+(i+1),x:x*1000,z:z*1000})))
   }
   let len = 0; for (let i = 1; i < legs.length; i++) len += legs[i].d = dist(legs[i - 1].x, legs[i - 1].z, legs[i].x, legs[i].z);
-  const nm = len / NM; cruise ||= Math.round(Math.min(36, Math.max(nm < 45 ? Math.ceil(Math.max(from?.elevFt || 0, to?.elevFt || 0) / 1000) + 3 : 9, (nm - 10) / 6))) * 1000; // so hoch, dass Steig- und Sinkflug samt etwas Reiseflug in die Strecke passen
+  const nm = len / NM; cruise ||= Math.round(Math.min(36, Math.max(nm < 45 ? Math.ceil(Math.max(from?.elevFt || 0, to?.elevFt || 0) / 1000) + 3 : 9, (nm - 10) / 8))) * 1000; // so hoch, dass Steig- und Sinkflug samt etwas Reiseflug in die Strecke passen
   if (to?.ap === 'LOWI' || from?.ap === 'LOWI') cruise = Math.max(cruise, 14000);
   // Höhenprofil rückwärts von der Landebahn
   for (let i = legs.length - 1; i > 0; i--) { const w = legs[i], n = legs[i + 1]; w.pa = w.alt ?? (n ? Math.min(cruise, n.pa + (w.dep ? 0 : (n.d / NM) * SINK)) : cruise); } if (legs[0]) legs[0].pa = legs[0].alt ?? cruise;
