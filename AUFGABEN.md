@@ -12,6 +12,7 @@
 - [x] Ablesehilfe mit Wert, Ziel, Taste, Lupe und Ring an der genauen Stelle
 - [x] Warnungen gross und auf Deutsch, mit Schritten und Weg zum Schalter
 - [x] Neues Menü: Flugbahn, Abflugtafel, Bordkarte, Airbus-Schrift B612
+- [x] Grafik: Hausfassaden, Lack mit Schmutz, Wellen, Wolken von innen, Leuchten, Feuer, Bewegungsunschärfe
 - [ ] Hintergrundbild im Menü durch ein fotoechtes Bild ersetzen
 - [ ] Flug speichern und später weiterfliegen
 - [ ] Leben am Flughafen: Fluggastbrücke, Tankwagen, Gepäckwagen, Einsteigen

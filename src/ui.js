@@ -19,7 +19,7 @@ function button(parent,id,label,fn){
 }
 export function buildUI({I,start,pause,rewind,speed,airports,resize}){
  let tab=0,g,F,K,step,mark,alarmed=''
- const cfg={units:false,stick:true,buttons:true,sound:true,speech:true,quality:'auto'}
+ const cfg={units:false,stick:true,buttons:true,sound:true,speech:true,quality:'auto',feel:matchMedia('(prefers-reduced-motion:reduce)').matches?'aus':'normal'}
  try{Object.assign(cfg,JSON.parse(read('cfg')||'{}'))}catch{}
  const save=()=>{try{localStorage.setItem('flug.cfg',JSON.stringify(cfg))}catch{}}
  const out={menu,cfg,begin,update,orbit:{yaw:25,pitch:12,d:52}}
@@ -53,8 +53,9 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
    }
   }else if(tab===2)free(el)
   else{
-   el.innerHTML='<h1>Einstellungen</h1><fieldset id="prefs"><label>Bildqualität<select id="quality">'+options({auto:'Automatisch',niedrig:'Niedrig',mittel:'Mittel',hoch:'Hoch'},cfg.quality)+'</select></label></fieldset><button id="manual">Legende & Anleitung</button>'
+   el.innerHTML='<h1>Einstellungen</h1><fieldset id="prefs"><label>Bildqualität<select id="quality">'+options({auto:'Automatisch',niedrig:'Niedrig',mittel:'Mittel',hoch:'Hoch'},cfg.quality)+'</select></label><label>Bewegung spüren<select id="feel">'+options({aus:'Aus',normal:'Normal',stark:'Stark'},cfg.feel)+'</select></label></fieldset><button id="manual">Legende & Anleitung</button>'
    $('quality').onchange=e=>{cfg.quality=e.target.value;save()}
+   $('feel').onchange=e=>{cfg.feel=e.target.value;save()}
    for(const [key,t] of Object.entries({units:'Tempo in km/h und Höhe in Metern',stick:'Steuerknüppel einblenden',buttons:'Schnelltasten einblenden',sound:'Ton',speech:'Anweisungen vorlesen'})){
     const label=document.createElement('label')
     label.innerHTML=t+'<input type="checkbox" '+(cfg[key]?'checked':'')+'>'

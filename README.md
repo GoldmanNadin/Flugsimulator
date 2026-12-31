@@ -72,6 +72,16 @@ Bei **München → Zürich** kannst du die erfundene **Alpenrunde** wählen. Sie
 | + / − | Zeit schneller / langsamer |
 | Esc | Pause / zurück |
 
+## Grafik
+
+- **Häuser:** Lage, Grösse und Höhe aus OpenStreetMap rund um jeden Flughafen. Fassaden, Dächer, Kamine und Fenster entstehen beim Laden.
+- **Lack und Metall:** spiegeln Himmel und Wolken. Schmutz, Fugen und Russ sitzen dort, wo der Fahrtwind sie hinträgt.
+- **Luft:** Farbe des Himmels aus der Lichtstreuung, passend zu Uhrzeit und Sicht.
+- **Wasser:** Gerstner-Wellen, Stärke und Richtung nach dem Wind, mit gespiegelten Wolken. Die Wellen werden im Licht berechnet, die Wasserfläche selbst bleibt flach.
+- **Wolken:** echte Körper, durch die man hindurchfliegt.
+- **Leuchten:** Fenster, Lampen, Sonne und Triebwerksfeuer strahlen über ihren Rand hinaus.
+- **Bewegung:** Unschärfe und Rütteln, einstellbar unter „Einstellungen“ → „Bewegung spüren“.
+
 ## Bilder und Daten
 
 - Cockpitbilder aus dem Projekt, mit Higgsfield (Nano Banana 3) erzeugt und für die Simulation bearbeitet. Es sind keine echten Aufnahmen. Das Startbild stammt aus dem laufenden Simulator.

@@ -7,17 +7,20 @@ export const SUN_E = 20, W = 256, H = 144;
 // Gemeinsame Werte für alle Weltmaterialien
 export const U = {
   uSky: { value: null }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Vector3(20, 19, 17) }, uAmb: { value: new THREE.Vector3(3, 4, 6) }, uCamY: { value: 500 }, uHaze: { value: new THREE.Vector4(2e-5, 1200, 0, 60) }, uFogBase: { value: 400 }, uFogCol: { value: new THREE.Vector3(1, 1, 1) }, uOver: { value: 0 }, uFlash: { value: 0 }, uTime: { value: 0 }, uCam: { value: new THREE.Vector2() }, uNight: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 9000 },
+  uCloudMap: { value: null }, uCloud: { value: new THREE.Vector4(2000, 0, 0, 0) }, uCloudOff: { value: new THREE.Vector2() }, uWind: { value: new THREE.Vector3(1, 0, 4) },
 };
 export const AIR = /* glsl */ `
-uniform sampler2D uSky; uniform vec3 uSun, uSunCol, uAmb, uFogCol; uniform float uCamY, uFogBase, uOver, uFlash, uNight; uniform vec4 uHaze;
+uniform sampler2D uSky; uniform vec3 uSun, uSunCol, uAmb, uFogCol; uniform float uCamY, uFogBase, uOver, uFlash, uNight; uniform vec4 uHaze, uCloud; uniform sampler2D uCloudMap; uniform vec2 uCam, uCloudOff;
 const vec3 BR = vec3(5.8, 13.5, 33.1) * 1e-6;
 vec2 skyUV(vec3 d) { float az = atan(d.x, -d.z) / 6.2831853 + .5, e = asin(clamp(d.y, -1., 1.)) / 1.5707963; return vec2(az, .5 + .5 * sign(e) * sqrt(abs(e))); }
 float skyDip() { return -sqrt(2. * max(uCamY, 1.) / 6371000.); }
 vec3 skyAt(vec3 d) { return texture2D(uSky, skyUV(d)).rgb; }
+vec3 skyMirror(vec3 r, vec3 rel) { // Himmel mit Wolken, für Spiegelungen in Wasser, Glas und Metall
+  vec3 c = skyAt(r); float h = mix(uCloud.x, uCloud.y, .3) - uCamY - rel.y; if (uCloud.w > 0. && h > 0. && r.y > .015) { float t = h / r.y; vec2 p = uCam + uCloudOff + rel.xz + r.xz * t; float m = texture2D(uCloudMap, p / 46000.).r * .72 + texture2D(uCloudMap, p.yx / 11000.).g * .28 + (texture2D(uCloudMap, p / 4100.).b - .5) * .16, a = smoothstep(1. - uCloud.z, 1.12 - uCloud.z * .72, m); vec3 k = uSunCol * (.10 + .10 * (1. - a) + .12 * pow(max(dot(r, uSun), 0.), 8.)) + uAmb * .27; c = mix(c, k, min(a * 1.5, .95) * exp(-t / 45000.)); } return c; }
 float airOD(float b, float h, float y0, float y1, float d) { float k = (y1 - y0) / h; return b * d * exp(-max(y0, -400.) / h) * (abs(k) < .001 ? 1. - k * .5 : (1. - exp(-clamp(k, -60., 60.))) / k); }
 vec3 airApply(vec3 c, vec3 rel) {
   float d = length(rel), y1 = uCamY + rel.y; vec3 T = exp(-BR * airOD(1., 8000., uCamY, y1, d) - airOD(uHaze.x, uHaze.y, uCamY, y1, d)); vec3 dir = rel / max(d, .01); dir.y = max(dir.y, skyDip() + .012); dir = normalize(dir);
-  c = c * T + skyAt(dir) * (1. - T); if (uHaze.z > 0.) { float f = exp(-airOD(uHaze.z, uHaze.w, uCamY - uFogBase, y1 - uFogBase, d)); c = mix(uFogCol, c, f); } return c;
+  vec3 S = skyAt(dir); S /= 1. + max(S.r - .7, 0.) * 1.8 * (1. - smoothstep(.02, .22, uSun.y)); c = c * T + S * (1. - T); if (uHaze.z > 0.) { float f = exp(-airOD(uHaze.z, uHaze.w, uCamY - uFogBase, y1 - uFogBase, d)); c = mix(uFogCol, c, f); } return c;
 }`;
 // Erdkrümmung: alles sinkt mit dem Quadrat der Entfernung ab
 export const BEND = /* glsl */ `mvPosition.xyz -= viewMatrix[1].xyz * dot(airRel.xz, airRel.xz) / 13600000.;`;
@@ -74,6 +77,6 @@ export function buildSky(renderer, noise) {
 export function airy(m, extra) {
   m.fog = false; m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, extra?.uniforms); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAir;' + (extra?.vars || '') + (extra?.vhead || '')).replace('#include <project_vertex>', `#include <project_vertex>\nvec4 airW = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nairW = instanceMatrix * airW;\n#endif\nvec3 airRel = (modelMatrix * airW).xyz; vAir = airRel; ${BEND} ${extra?.vmain || ''} gl_Position = projectionMatrix * mvPosition;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAir;' + AIR + (extra?.vars || '') + (extra?.fhead || '')).replace('#include <map_fragment>', '#include <map_fragment>\n' + (extra?.color || '')).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (extra?.glow || '')).replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb = airApply(gl_FragColor.rgb, vAir);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAir;' + 'uniform float uTime;' + AIR + (extra?.vars || '') + (extra?.fhead || '')).replace('#include <map_fragment>', '#include <map_fragment>\n' + (extra?.color || '')).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (extra?.glow || '')).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (extra?.rough || '')).replace('#include <opaque_fragment>', (extra?.refl || '') + '\n#include <opaque_fragment>\ngl_FragColor.rgb = airApply(gl_FragColor.rgb, vAir);' + (extra?.end || ''));
   }; m.customProgramCacheKey = () => 'airy' + (extra?.key || ''); return m;
 }

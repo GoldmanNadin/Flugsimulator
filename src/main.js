@@ -15,7 +15,7 @@ const status=$('status'),menu=$('menu'),flight=$('flight')
 const R=new T.WebGLRenderer({antialias:false})
 document.body.prepend(R.domElement)
 const I=buildInput(R.domElement,{pad:$('pad'),dot:$('dot'),thr:$('thr'),mouseY:0})
-let trail=null,uiElapsed=0,land,W,g,F,K,loading=false,previous=0,acc=0,ui
+let trail=null,past=null,jolt=0,rumble=0,wasAir=true,feelT=0,uiElapsed=0,land,W,g,F,K,loading=false,previous=0,acc=0,ui
 import {quality} from './leistung.js'
 const perf=quality(R)
 const matrix=new T.Matrix4()
@@ -76,9 +76,27 @@ function finish(){
 }
 status.oncancel=e=>{e.preventDefault();if(!loading){if(g?.paused)pause();else status.close()}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&g&&!g.paused)pause()})
+// Zwischen zwei Rechenschritten weich überblenden, sonst ruckelt die Aussenwelt
+function smoothed(P){
+ if(!past||past.P!==P||Math.hypot(...P.pos.map((v,i)=>v-past.pos[i]))>60)return P
+ const k=Math.min(1,acc/dt),s=P.q.reduce((a,v,i)=>a+v*past.q[i],0)<0?-1:1,q=P.q.map((v,i)=>past.q[i]*s*(1-k)+v*k),n=Math.hypot(...q)
+ return Object.create(P,{pos:{value:P.pos.map((v,i)=>past.pos[i]*(1-k)+v*k)},q:{value:q.map(v=>v/n)}})
+}
+// Kopf und Sitz wackeln mit: Rollen, Aufsetzen, Böen, Bremsklappen
+function feel(P,env,delta,out){
+ const v=Math.hypot(P.vel[0],P.vel[2]),turb=env.weather.turb||0
+ if(wasAir&&P.onGround&&P.hits?.length)jolt=Math.min(1,Math.abs(P.hits.at(-1).vs)/4+.15)
+ wasAir=!P.onGround;jolt*=Math.exp(-delta*4.5);feelT+=delta
+ const goal=P.onGround?Math.min(1,v/75)*.55:Math.min(1,turb*.28+Math.abs((P.nz||1)-1)*.5+(W.inCloud(P.pos)?.16:0)+(P.spoil>.3?.18:0)+(P.stall?.6:0))
+ rumble+=(goal-rumble)*Math.min(1,delta*3)
+ const a=(rumble+jolt*2.6)*(cfgFeel()?1:0)*(out?.35:1),t=feelT,f=P.onGround?1.7:1,x=(Math.sin(t*31*f)*.5+Math.sin(t*19.3*f+1)*.5)*a*1.3,y=(Math.sin(t*37*f+2)*.5+Math.sin(t*23.1*f)*.5)*a*2.6
+ const s=a<.02?'':'translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px) scale(1.01)'
+ R.domElement.style.transform=F.layer.style.transform=s
+}
+const cfgFeel=()=>ui.cfg.feel!=='aus'
 function draw(delta){
- const {P,task,env}=g,l=F.head,eye=qrot(P.q,-.53,1.45,-13.9)
- const out=!!g.outside;W.outside=out;F.layer.style.visibility=out?'hidden':'visible'
+ const {task,env}=g,P=smoothed(g.P),l=F.head,eye=qrot(P.q,-.53,1.45,-13.9)
+ const out=!!g.outside;W.outside=out;W.blur=({aus:0,stark:1.8})[ui.cfg.feel]??1;W.flames=[1,2].map(i=>g.S.fail['fire'+i]>0?1:0);feel(P,env,delta,out);F.layer.style.visibility=out?'hidden':'visible'
  const M=g.M,way=M?.route&&P.onGround&&!P.towed&&(M.phase==='in'?M.clear.stand:M.clear.taxi)?M.route:null
  if(way!==trail){trail=way;const l=[];if(way)for(let s=0;s<way.len;s+=15){const q=at(way,s);l.push([q.x,q.z])}W.guide(l)}
  W.own(out?P:null,out&&g.S.lights())
@@ -101,7 +119,7 @@ function frame(now){
  const delta=Math.min(2,Math.max(0,(now-previous)/1000));previous=now
  if(!g||g.paused||loading)return
  acc+=delta*g.rate
- while(acc>=dt&&!g.result){g.tick((P,d)=>I.update(P,d,true));acc-=dt}
+ while(acc>=dt&&!g.result){past={P:g.P,pos:[...g.P.pos],q:[...g.P.q]};g.tick((P,d)=>I.update(P,d,true));acc-=dt}
  draw(delta)
  uiElapsed+=delta
  if(uiElapsed>=.05){sounds.update(g,uiElapsed);ui.update(g,uiElapsed);uiElapsed=0}

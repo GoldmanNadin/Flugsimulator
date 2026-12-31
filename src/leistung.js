@@ -5,7 +5,7 @@ export function quality(renderer){
  const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info')
  const software=info&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
  const small=software||navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4
- const levels=[{...QUALITY.niedrig,lod:1.15,scale:.45,cloud:.16,steps:15,houses:1800,trees:1200,parked:12},QUALITY.niedrig,QUALITY.mittel,QUALITY.hoch]
+ const levels=[{...QUALITY.niedrig,lod:1.15,scale:.45,cloud:.16,steps:15,houses:1800,trees:1200,parked:12,bloom:0,blur:0},QUALITY.niedrig,QUALITY.mittel,QUALITY.hoch]
  let elapsed,frames,level,automatic,world
  function set(i){
   level=i
