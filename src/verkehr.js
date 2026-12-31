@@ -81,7 +81,7 @@ export function buildTraffic(g){
     if(o.kind==='dep'){if(leaving&&!g.M.clear.takeoff)T.start(o,ap,rwy)||(o.next=g.t+60);else if(P.touch&&g.M.phase==='in'&&g.M.route)T.start(o,ap,rwy)||(o.next=g.t+60)}
     else{
      const other=T.list.some(q=>q!==o&&q.kind==='arr'&&(q.st==='final'||q.st==='roll'))
-     if(other)continue
+     if(other||P.air&&(g.M.clear.prio||g.M.clear.mayday))continue
      if(leaving&&!g.M.clear.takeoff&&g.M.phase!=='hold')T.land(o,rwy,14000)
      else if(near&&A(g)<17*NM&&A(g)>13*NM)T.land(o,rwy,7600)
     }
@@ -92,7 +92,7 @@ export function buildTraffic(g){
    if(!r&&['final','roll','lineup','takeoff','hold'].includes(o.st)){off(o,60);continue}
    const mine=r&&onRunway(ap,P.pos[0],P.pos[2],4)&&P.pos[1]<r.elev+12
    if(o.st==='final'){
-    if(mine&&o.d<3200||g.M.clear.takeoff&&!g.M.left&&o.d<4500&&leaving)o.st='around'
+    if(mine&&o.d<3200||P.air&&(g.M.clear.prio||g.M.clear.mayday)&&g.M.left||g.M.clear.takeoff&&!g.M.left&&o.d<4500&&leaving)o.st='around'
     else{
      o.d-=o.v*dt;const [x,z]=ahead(r.tx,r.tz,r.brg,-o.d),h=Math.max(0,o.d)*Math.tan(r.gs*RAD);place(o,x,z,r.brg,r.elev+EYE+Math.max(0,h*(h<8?.8:1)));o.vel=[Math.sin(r.brg*RAD)*o.v,-3.7,-Math.cos(r.brg*RAD)*o.v];o.pitch=h<12?5:2
      if(o.d<=0){

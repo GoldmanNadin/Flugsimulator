@@ -1,10 +1,10 @@
 import {buildSound} from './ton.js'
 import {LINES,stepLines} from './schule.js'
 import {fill,voices} from './durchsagen.js'
-import {controller,file,plan} from './sprache.js'
+import {PILOT,controller,file,plan} from './sprache.js'
 const instructions=new Map(stepLines())
 // Rang: Zurufe unterbrechen alles, Funk unterbricht den Lehrer, eine neue Anweisung ersetzt die alte. Der Rest wartet.
-const CUTS={ruf:['ruf','funk','lehrer','sagt'],funk:['lehrer','sagt'],lehrer:['lehrer'],sagt:[]}
+const CUTS={ruf:['ruf','funk','lehrer','sagt'],funk:['lehrer','sagt'],innen:['lehrer','sagt'],lehrer:['lehrer'],sagt:[]}
 export function audio(cfg){
  const sound=buildSound(),voice=window.speechSynthesis
  let last,paused=true,pa=null,now=null,list=[]
@@ -18,7 +18,7 @@ export function audio(cfg){
   if(performance.now()-q.at>15000)return run()
   const me=now=q,end=()=>{if(now!==me)return;clearInterval(me.poll);now=null;setTimeout(run,150)}
   const p=recorded(q.role,q.text)
-  if(p){sound.say(p,{radio:q.kind==='funk',done:end});return}
+  if(p){sound.say(p,{radio:q.kind==='funk',cabin:q.role==='crew',done:end});return}
   const v=german();if(!v||!window.SpeechSynthesisUtterance){end();return}
   voice.cancel();const u=new SpeechSynthesisUtterance(q.text);u.lang=v.lang;u.voice=v;u.rate=.98;u.onend=u.onerror=end;q.tts=u;voice.speak(u)
   let quiet=0;q.poll=setInterval(()=>{quiet=voice.speaking||voice.pending?0:quiet+1;if(quiet>3)end()},500)
@@ -42,8 +42,8 @@ export function audio(cfg){
   const gap=sound.ding()*1000
   me.timer=setTimeout(async()=>{
    if(data){const s=await sound.pa(data,end);if(pa!==me){s?.stop();return}if(s){me.src=s;return}note?.('Diese Aufnahme lässt sich nicht abspielen.')}
-   const p=text&&recorded('kabine',fill(q.text.replace(/Mein Name ist \{name\}, ich/i,'Ich'),g,'')) // Namen sind nicht aufgenommen
-   if(p){me.rec=1;if(name&&/\{name\}/i.test(q.text))note?.('Die aufgenommene Stimme kennt deinen Namen nicht und sagt „Ihr Captain“.');sound.say(p,{cabin:true,done:end});return}
+   const known=name.trim()===PILOT,p=text&&recorded('kabine',known?text:fill(q.text.replace(/Mein Name ist \{name\}, ich/i,'Ich'),g,'')) // Namen sind nicht aufgenommen
+   if(p){me.rec=1;if(name&&!known&&/\{name\}/i.test(q.text))note?.('Die aufgenommene Stimme kennt deinen Namen nicht und sagt „Ihr Captain“.');sound.say(p,{cabin:true,done:end});return}
    const v=german();if(!text||!v||!window.SpeechSynthesisUtterance){if(text&&!v)note?.('Auf diesem Gerät gibt es keine deutsche Computerstimme. Nimm die Durchsage selbst auf.');if(g&&!preview&&text&&!v)g.call={at:g.P.time,t:'Keine deutsche Computerstimme gefunden. Text: „'+text+'“',dur:12};end();return}
    voice.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=v.lang;u.voice=v;u.rate=.95;u.onend=u.onerror=end;me.tts=u;voice.speak(u)
    let quiet=0;me.poll=setInterval(()=>{quiet=voice.speaking||voice.pending?0:quiet+1;if(quiet>3)end()},500)
@@ -70,8 +70,8 @@ export function audio(cfg){
   if(!P.touch&&P.onGround)for(const [key,kt] of [['hundert',100],['v1',v.v1],['rot',v.vr]]){
    if(P.ias>=kt&&!g.flags[key]){g.flags[key]=true;announce('ruf','kopilot',LINES.kopilot[key])}
   }
-  const radio=g.M?.rad.last
-  if(radio&&radio.n!==g.flags.radio){g.flags.radio=radio.n;if(radio.at>P.time-2)say('funk',controller(radio.who),radio.t)}
+  const seen=g.flags.radio||0
+  for(const m of g.talk?.rad.log||[])if(m.n>seen){g.flags.radio=m.n;if(m.p>P.time-3)say(m.inside?'innen':'funk',controller(m.who),m.t)}
   if(!g.M&&task.ready&&!g.flags.tower&&g.t>3){g.flags.tower=1;announce('funk','turm',LINES.turm.start)}
   if(!g.M&&A.phase==='approach'&&P.ra<1500&&!g.flags.land&&P.air){
    g.flags.land=1;announce('funk','turm',LINES.turm[task.id==='s6'?'nebel':task.id==='s11'?'regen':task.id==='s5'?'wind':'land'])

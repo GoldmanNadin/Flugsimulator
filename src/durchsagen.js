@@ -1,6 +1,7 @@
 // Eigene Durchsagen an die Fluggäste: Texte, Platzhalter und der Zeitpunkt. Alles bleibt auf diesem Gerät.
 import {city} from './flug.js'
 import {FT} from './math.js'
+import {PILOT} from './sprache.js'
 export const WHEN={hand:'Nur auf Knopfdruck',einsteigen:'Beim Einsteigen',fertig:'Wenn alle an Bord sind',start:'Nach dem Start',reise:'Im Reiseflug',sinken:'Beim Sinkflug',gelandet:'Nach der Landung'}
 export const WORDS={name:'Dein Name',ziel:'Zielort',start:'Startort',hoehe:'Höhe in Metern',tempo:'Tempo in km/h',minuten:'Restliche Flugzeit',uhrzeit:'Uhrzeit',temperatur:'Temperatur am Ziel'}
 const FIRST=[
@@ -12,8 +13,8 @@ const FIRST=[
 export const MAX=600
 export function open(store=globalThis.localStorage){ // Liste lesen und speichern
  let d=null;try{d=JSON.parse(store.getItem('flug.durchsagen'))}catch{}
- const ok=d&&Array.isArray(d.list),B={name:ok&&typeof d.name==='string'?d.name:'',list:ok?d.list.filter(q=>q&&q.id&&typeof q.text==='string'):FIRST.map(([title,when,text],i)=>({id:'v'+i,title,when,text,rec:false}))}
- B.save=()=>{try{store.setItem('flug.durchsagen',JSON.stringify({name:B.name,list:B.list}));return true}catch{return false}}
+ const ok=d&&Array.isArray(d.list),B={name:ok&&typeof d.name==='string'&&d.name.trim()||PILOT,list:ok?d.list.filter(q=>q&&q.id&&typeof q.text==='string'):FIRST.map(([title,when,text],i)=>({id:'v'+i,title,when,text,rec:false}))}
+ B.save=()=>{try{store.setItem('flug.durchsagen',JSON.stringify({name:B.name===PILOT?'':B.name,list:B.list}));return true}catch{return false}}
  B.put=q=>{q.title=q.title.trim().slice(0,40)||'Durchsage';q.text=q.text.trim().slice(0,MAX);if(!WHEN[q.when])q.when='hand';const i=B.list.findIndex(o=>o.id===q.id);if(i<0)B.list.push(q);else B.list[i]=q;return B.save()}
  B.drop=id=>{B.list=B.list.filter(q=>q.id!==id);return B.save()}
  return B

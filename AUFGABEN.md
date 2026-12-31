@@ -33,6 +33,11 @@
 
 ## Erledigt
 
+- [x] Neue, lebendigere Stimme für den Captain George Benjamin Bradshaw
+- [x] Lotsen und Kabine jederzeit rufen, beide rufen auch von selbst an
+- [x] Essen und Getränke im Cockpit
+- [x] Warnung „Zu schnell“ sagt genau, was hilft, und wiederholt sich nicht mehr endlos
+- [x] Beim Triebwerksstart zeigt der Schritt live, was noch fehlt und wie weit der Start ist
 - [x] Foto-Cockpit, Spielablauf, Oberfläche und Ton
 - [x] Autobremse bremst beim Startabbruch
 - [x] Hinweise an den Schaltern ohne rohe Zahlen

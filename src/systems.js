@@ -26,6 +26,27 @@ export function buildSystems(P, A, env) {
     e.n2 = toward(e.n2, g, dt * (s.lit ? 2.6 : 2.1)); if (!s.lit && e.n2 > 17 && !(S.sw.pumpL + S.sw.pumpR + S.sw.pumpC)) { e.noFuel = P.time; } if (!s.lit && e.n2 > 20) { s.lit = 0.01; } if (s.lit) { s.lit += dt; s.ff = 0.05 + 0.03 * smooth(4, 14, s.lit); e.egt = s.lit < 9 ? toward(e.egt, 610, dt * 85) : toward(e.egt, 430, dt * 22); e.n1 = toward(e.n1, Math.max(e.n1, 19.5 * smooth(2, 22, s.lit)), dt * 2); if (e.n2 >= 58 && e.n1 > 19) { e.on = true; e.fail = false; e.starting = null; if (f['eng' + (i + 1)] === 'out') delete f['eng' + (i + 1)]; } } else e.egt = toward(e.egt, 40, dt * 3);
   }
 
+  // Was fehlt noch, damit das Triebwerk anläuft? Text für die Anleitung und der Schalter dazu.
+  S.startInfo = (i) => {
+    const e = P.eng[i], s = S.sw, n = i + 1, other = P.eng[1 - i].on && s['bleed' + (2 - i)];
+    if (e.on) return { t: `Triebwerk ${n} läuft.` };
+    if (s['fire' + n]) return { c: 'fire' + n, t: `Geht noch nicht: Der Feuerschalter ENG ${n} ist gedrückt. Klicke ihn noch einmal an.` };
+    if (f['eng' + n] === 'dead') return { t: `Triebwerk ${n} ist beschädigt und lässt sich nicht starten.` };
+    if (P.fuel <= 0) return { t: 'Kein Treibstoff mehr an Bord.' };
+    if (!S.elec.dc) return { c: 'bat1', t: 'Geht noch nicht: Es fehlt Strom. Schalte BAT 1 ein.' };
+    if (e.starting) return { c: 'ewd', t: `Triebwerk ${n} läuft an: N2 ${Math.round(e.n2)} von 58 %. Das dauert rund 30 Sekunden. MASTER ${n} nicht noch einmal anklicken.` };
+    if (s.mode !== 1) return { c: 'mode', t: 'Geht noch nicht: Drehe den Knopf MODE zwischen den Schaltern auf IGN/START.' };
+    if (S.bleed <= 22 && !other) {
+      if (!s.apuM) return { c: 'apuM', t: 'Geht noch nicht: Es fehlt Druckluft. Schalte an der Decke APU MASTER SW ein.' };
+      if (!s.apuS) return { c: 'apuS', t: 'Geht noch nicht: Es fehlt Druckluft. Drücke an der Decke APU START.' };
+      if (!S.apu.avail) return { c: 'apuS', t: `Gleich: Die Hilfsturbine (APU) läuft hoch, ${Math.round(S.apu.n)} von 95 %.` };
+      if (!s.apuBleed) return { c: 'apuBleed', t: 'Geht noch nicht: Es fehlt Druckluft. Schalte an der Decke APU BLEED ein.' };
+      return { t: 'Gleich: Die Druckluft baut sich auf.' };
+    }
+    return { c: 'm' + n, t: s['m' + n] ? 'Triebwerk läuft gleich an.' : `Klicke MASTER ${n} einmal an.` };
+  };
+  S.startHelp = (i) => { const s = S.sw; s['fire' + (i + 1)] = 0; if (!S.elec.dc) s.bat1 = s.bat2 = 1; if (!P.eng[1 - i].on) s.apuM = s.apuS = s.apuBleed = 1; s.mode = 1; s['m' + (i + 1)] = 1; };
+
   S.lights = () => { const s = S.sw, on = S.elec.ac || S.elec.dc; return { beacon: on && s.beacon, nav: on && s.nav, strobe: S.elec.ac && (s.strobe === 2 || (s.strobe === 1 && P.air)), land: S.elec.ac && s.land, nose: S.elec.ac && P.gear > 0.9 ? s.nose : 0, turnoff: S.elec.ac && P.gear > 0.9 && s.turnoff }; };
   S.shut = (i) => { S.sw['m' + (i + 1)] = 0; };
   S.fail1 = (kind) => { // Panne auslösen
@@ -79,7 +100,7 @@ export function buildSystems(P, A, env) {
       if (P.air && P.vs < -250 && ga === false && A.phase === 'takeoff' && ra < 700 && P.time > 20) call('dontsink', 3);
     }
     const wsAct = env.shearNow?.(P); if (wsAct && ra < 1300 && P.air) { S.shear = P.time; call('windshear', 6); } S.shearOn = P.time - (S.shear ?? -99) < 12;
-    t.stall = P.stall && P.air && ra > 5; if (t.stall) call('stall', 1.3); const max = v.max + 4; t.crc = (P.ias > max || P.mach > 0.83) && P.air; S.over = t.crc; S.low = P.air && P.ias < v.vls - 1 && ra > 100; if (P.air && P.law === 'normal' && ra > 100 && ra < 2000 && P.ias < v.vls - 9 && P.vs < 0 && !P.floor && P.flapLever >= 2) call('speed', 4.5);
+    t.stall = P.stall && P.air && ra > 5; if (t.stall) call('stall', 1.3); const max = v.max + 4; t.crc = (P.ias > (S.over ? v.max - 1 : max) || P.mach > (S.over ? 0.815 : 0.83)) && P.air; S.over = t.crc; S.low = P.air && P.ias < v.vls - 1 && ra > 100; if (P.air && P.law === 'normal' && ra > 100 && ra < 2000 && P.ias < v.vls - 9 && P.vs < 0 && !P.floor && P.flapLever >= 2) call('speed', 4.5);
     if (A.lost && A.lost.t !== S.lostAt) { S.lostAt = A.lost.t; S.apTone = P.time; } t.cavalry = P.time - (S.apTone ?? -9) < 1.4; if (A.athrLost && A.athrLost !== S.athrAt) { S.athrAt = A.athrLost; S.calls.push('chime'); }
     const near = abs(A.fcu.alt - A.indicated()); if (P.air && A.vert && !A.vert.startsWith('G/S') && A.vert !== 'ALT' && A.vert !== 'ALT*' && A.vert !== 'SRS' && !A.ap && near < 750 && near > 650 && P.gear < 0.1) call('cchord', 20);
     // Kollisionswarner
@@ -95,7 +116,14 @@ export function buildSystems(P, A, env) {
   const step = (t, a, de, done) => ({ t, a, de, done: !!done });
   function ecam() {
     const w = [], s = S.sw, E = P.eng, add = (id, lvl, title, de, steps = [], page) => w.push({ id, lvl, title, de, steps, page }), fly = P.air || P.gs > 80, out = [0, 1].filter((i) => !E[i].on && !E[i].starting && (P.air || s['m' + (i + 1)] || f['eng' + (i + 1)]));
-    const quiet = P.phaseInhibit; if (S.over) add('over', 3, 'OVER SPEED', 'Zu schnell für die aktuelle Stellung. Schub weg oder Nase höher.', [step('SPEED', 'REDUCE', 'Schubhebel zurück, Nase leicht heben')]);
+    const quiet = P.phaseInhibit; if (S.over) {
+      const v = P.speeds(), f = P.flapLever, flaps = f && v.max === v.vfe && A.phase !== 'approach', gear = !flaps && P.gearLever && v.max === 280;
+      add('over', 3, 'OVER SPEED', `Erlaubt sind jetzt höchstens ${Math.round(v.max)} Knoten${flaps || f && v.max === v.vfe ? ', weil die Klappen draussen sind' : gear ? ', weil das Fahrwerk draussen ist' : ''}. Du fliegst ${Math.round(P.ias)}.`, [
+        step('SPEED', 'REDUCE', 'Schubhebel ganz zurück (Taste S)', P.lever[0] <= 0.05 && P.lever[1] <= 0.05),
+        ...(flaps ? [step('FLAPS', 'RETRACT', 'Klappen eine Stufe einfahren (Umschalt+F)')] : []),
+        ...(P.vs < -300 && !A.ap ? [step('MAN PITCH UP', '', 'Nase leicht heben, weniger sinken')] : []),
+        ...(f < 4 ? [step('SPD BRK', 'EXTEND', 'Bremsklappen ausfahren (Taste V), danach wieder ein', P.brakeLever >= 0.5)] : [])]);
+    }
     for (const i of [0, 1]) if (f['fire' + (i + 1)] > 0) add('fire' + i, 3, `ENG ${i + 1} FIRE`, `Feuer im Triebwerk ${i + 1}. Es wird abgestellt und gelöscht.`, [step(`THR LEVER ${i + 1}`, 'IDLE', `Schubhebel ${i + 1} auf Leerlauf`, P.lever[i] <= 0.03), step(`ENG MASTER ${i + 1}`, 'OFF', `Hauptschalter ${i + 1} hinter den Schubhebeln auf OFF`, !s['m' + (i + 1)]), step(`ENG ${i + 1} FIRE P/B`, 'PUSH', `Roten Feuerknopf ${i + 1} oben an der Decke drücken`, s['fire' + (i + 1)]), step('AGENT 1', 'DISCH', 'Löschknopf AGENT daneben drücken', S.squib[i] < 2)], 'eng');
     if (out.length === 2 && fly) add('dual', 3, 'ENG DUAL FAILURE', 'Beide Triebwerke stehen. Du bist jetzt ein Segelflugzeug: rund 17 km Weg pro 1000 m Höhe.', [step('OPT SPEED', String(Math.round(P.speeds().dot)), 'Diese Fahrt halten, damit gleitest du am weitesten', abs(P.ias - P.speeds().dot) < 12), step('EMER ELEC PWR', 'MAN ON', 'Die Stauluftturbine fährt aus und liefert Strom', S.rat > 0.9), step('ENG MODE SEL', 'IGN', 'Drehknopf zwischen den Hauptschaltern auf IGN/START', s.mode === 1), step('LANDING SITE', 'SELECT', 'Landeplatz wählen und darauf zufliegen')], 'eng');
     else for (const i of out) { if (!fly || f['fire' + (i + 1)] > 0) continue; const ok = P.lever[i] <= 0.03; add('eng' + i, 2, `ENG ${i + 1} FAIL`, `Triebwerk ${i + 1} liefert keinen Schub mehr. Mit dem anderen fliegst du sicher weiter.`, [step('ENG MODE SEL', 'IGN', 'Drehknopf auf IGN/START', s.mode === 1), step(`THR LEVER ${i + 1}`, 'IDLE', `Schubhebel ${i + 1} auf Leerlauf`, ok), step(`ENG MASTER ${i + 1}`, 'OFF', `Hauptschalter ${i + 1} auf OFF`, !s['m' + (i + 1)])], 'eng'); }

@@ -12,11 +12,11 @@ export async function buildFoto(renderer,P,A,S,D,progress=()=>{}){
  const limit=Math.min(renderer.capabilities.maxTextureSize,(navigator.deviceMemory||8)<=4?2880:5500)
  let page,view,zoom,x,y,aspect=1
  const F={pages,camera,head,images:{},get current(){return page},get view(){return view}}
- for(const [i,n] of ['a','b','c','d','l','rad','schub','bremse','klappe'].entries()){
+ for(const [i,n] of ['a','b','c','d','l','rad','schub','bremse','klappe','huhn','spatz','leer','kaffee','tasse','wasser'].entries()){
   const image=new Image();image.src='data:image/webp;base64,'+files[n+'.webp'];await image.decode()
   const scale=Math.min(1,limit/image.width)
   const img=await createImageBitmap(image,{resizeWidth:Math.round(image.width*scale),resizeHeight:Math.round(image.height*scale),resizeQuality:'high'})
-  image.removeAttribute("src");F.images[n]=img;progress((i+1)/9)
+  image.removeAttribute("src");F.images[n]=img;progress((i+1)/15)
   if(!layout[n])continue
   const spec=layout[n],[w,h]=spec.groesse,[cx,cy]=spec.geradeaus||[w/2,n==='b'?740:h/2]
   const f=spec.kamera?h/2/Math.tan(spec.kamera.blickwinkelSenkrecht*RAD/2):w/2/Math.tan((spec.blickwinkelWaagrecht||100)*RAD/2)
@@ -178,6 +178,38 @@ export function connect(F,P,A,S,D,C){
   page.items.push(c);c.page=page.n
  }
  for(const c of K.labels)Object.assign(c,place(c))
+ // Essen und Trinken stehen auf dem ausgezogenen Tisch vor dir. Anklicken heisst zugreifen.
+ const tray=()=>D.game?.talk?.tray,TABLE=[[2075,2330],[2705,2330],[2830,2800],[1950,2800]]
+ for(const [id,n,k,x,y,r] of [['teller','Essen','food',2270,2585,215],['becher','Getränk','drink',2640,2545,132]]){
+  const c={id,n,t:'Anklicken: '+(k==='food'?'einen Bissen essen.':'einen Schluck trinken.'),page:'a',x,y,r,k,get w(){return tray()?.[k]?r*2:0},get h(){return tray()?.[k]?r*1.3:0},click(){D.game.talk.eat(k)}}
+  K.ctl.set(id,c);F.pages.a.items.push(c)
+ }
+ function table(at){
+  const t=tray();if(!t||!t.food&&!t.drink)return
+  const k=clamp((P.time-t.at)/1.2,0,1),out=k*k*(3-2*k),[a,b,c,d]=TABLE.map(q=>[q[0]-2390,q[1]-2560]),y=v=>a[1]+(v-a[1])*out
+  g.save();at(2390,2560);g.filter=F.filter||'none'
+  const q=g.createLinearGradient(0,a[1],0,y(d[1]));q.addColorStop(0,'#12161b');q.addColorStop(.12,'#2a313a');q.addColorStop(1,'#414a55')
+  g.beginPath();g.moveTo(...a);g.lineTo(...b);g.lineTo(b[0]+(c[0]-b[0])*out,y(c[1]));g.lineTo(a[0]+(d[0]-a[0])*out,y(d[1]));g.closePath()
+  g.shadowColor='#000c';g.shadowBlur=26;g.shadowOffsetY=10;g.fillStyle=q;g.fill();g.shadowColor='transparent'
+  g.lineWidth=7;g.strokeStyle='#66717f';g.stroke();g.lineWidth=3;g.strokeStyle='#1a2027';g.stroke()
+  if(out>.95)for(const c of [K.ctl.get('teller'),K.ctl.get('becher')]){
+   const v=t[c.k];if(!v)continue
+   const part=c.k==='food'?t.eaten:t.drunk,r=c.k==='drink'&&v==='wasser'?c.r*.72:c.r
+   at(c.x,c.y);g.scale(1,.62)
+   g.fillStyle='#0008';g.beginPath();g.ellipse(9,16,r*1.02,r*1.02,0,0,7);g.fill()
+   g.filter=(F.filter||'')+' brightness(.8) saturate(.92)'
+   const draw=(n,x=0)=>{if(x)g.globalAlpha=x;g.drawImage(F.images[n],-r,-r,2*r,2*r);g.globalAlpha=1}
+   if(c.k==='food'){ // Bissen für Bissen wird der leere Teller sichtbar, mit ungleichmäßigem Rand
+    draw(part<1?v:'leer');if(part>0&&part<1){g.save();g.beginPath();for(let i=0;i<Math.round(part*28);i++){const a=.35-i*.224,q=r*(.42+.2*Math.sin(i*2.4)),s=r*(.24+.05*Math.sin(i*5.1));for(const z of [q,q*.45,q+r*.3]){const x=Math.cos(a)*z,y=Math.sin(a)*z;g.moveTo(x+s,y);g.arc(x,y,s,0,7)}}g.clip();draw('leer');g.restore()}
+   }else if(v==='kaffee'){draw('tasse');if(part<1)draw('kaffee',1-part*.75)}
+   else draw('wasser',1-part*.45)
+   if(v==='kaffee'&&part<1){ // Dampf
+    g.filter='none';for(let i=0;i<3;i++){const u=(P.time*.35+i/3)%1,x=-12+Math.sin(P.time*1.3+i*2)*16+i*9,y=-u*190,r=46+u*50,w=g.createRadialGradient(x,y,0,x,y,r);w.addColorStop(0,'rgba(235,240,245,'+(.22*Math.sin(u*3.14)*(1-part)).toFixed(3)+')');w.addColorStop(1,'rgba(235,240,245,0)');g.fillStyle=w;g.fillRect(x-r,y-r,2*r,2*r)}
+    g.filter=F.filter||'none'
+   }
+  }
+  g.restore()
+ }
  K.find=id=>K.ctl.get(id)||Object.values(F.pages).flatMap(p=>p.items).find(c=>c.id===id)
  K.show=id=>{
   const c=K.find(id);if(!c)return
@@ -223,8 +255,9 @@ export function connect(F,P,A,S,D,C){
    const a=F.screen(x,y),b=F.screen(x+1,y),c=F.screen(x,y+1),u=ctx.width/2,v=ctx.height/2
    g.setTransform((b.x-a.x)*u,(a.y-b.y)*v,(c.x-a.x)*u,(a.y-c.y)*v,(a.x+1)*u,(1-a.y)*v)
   }
+  if(n==='a')table(at)
   for(const c of items){
-   if(c.screen)continue
+   if(c.screen||c.k)continue
    const {x,y,w:b,h,id}=c
    const center=F.screen(x,y);if(Math.abs(center.x)>1.4||Math.abs(center.y)>1.4)continue
    at(x,y)

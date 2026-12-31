@@ -19,9 +19,17 @@ Beginnst du auf der Parkposition, siehst du die ganze Abfertigung: Einsteigen, G
 
 Die Gebäude und Parkpositionen stammen aus der echten Karte. Wo genau die Brücken stehen, berechnet das Spiel selbst. Es zeigt also nicht jede echte Brücke. Du fliegst für die private Schweizer Fluglinie „Appenzell Air“ in Blau und Weiss, mit dem Schweizer Kreuz auf dem Heck. Unter **Einstellungen** kannst du auch Rot und Grün wählen. Im Funk heisst du „Appenzell drei zwo null“.
 
+## Mit Lotsen und Kabine sprechen
+
+- **Lotsen rufen** (Taste N) geht immer, auch in Übungsstunden. Frage nach Wetter, Bahn, Verkehr, einem direkten Weg oder einem anderen Flughafen. Du kannst auch einen kranken Fluggast oder einen Notfall melden. Die Lotsen rufen dich in Linienflügen auch von selbst.
+- **Kabine rufen** (Taste K): Bestelle Kaffee, Wasser oder Essen, frage nach den Fluggästen oder lass alle anschnallen. In Linienflügen meldet sich die Crew auch von selbst.
+- **Essen:** Es kommt nach etwa einer Minute auf den ausgezogenen Tisch. **Tisch zeigen** dreht den Blick dorthin. Klicke auf Teller oder Tasse, um zuzugreifen. Beim Rollen, unter 10.000 Fuss und bei Alarm bringt die Crew nichts, denn dann sitzt sie angeschnallt.
+
 ## Eigene Durchsagen
 
 Tippe im Flug unten auf **Durchsage** oder im Menü unter **Einstellungen** auf **Eigene Durchsagen**. Dort schreibst du eigene Texte oder nimmst deine Stimme auf (höchstens 90 Sekunden). Du kannst auch eine Tondatei wählen. Wörter wie Zielort, Höhe und Uhrzeit füllt das Spiel im Flug selbst aus. Jede Durchsage läuft auf Knopfdruck oder von selbst, zum Beispiel nach dem Start. Die vier mitgelieferten Durchsagen spricht eine aufgenommene Stimme. Deinen Namen kennt sie nicht und sagt „Ihr Captain“. Eigene Texte liest die Computerstimme deines Geräts vor, ausser du nimmst sie selbst auf.
+
+Der Captain heisst George Benjamin Bradshaw. Seinen Namen spricht die Stimme mit. Du kannst dort auch einen anderen Namen eintragen.
 
 Texte und Aufnahmen bleiben in deinem Browser auf diesem Gerät. Löschst du die Browserdaten, sind sie weg. Für die Aufnahme muss der Browser das Mikrofon benutzen dürfen. Warnungen des Flugzeugs unterbrechen eine Durchsage.
 
@@ -83,7 +91,9 @@ Bei **München → Zürich** kannst du die erfundene **Alpenrunde** wählen. Sie
 | H | Freie Sicht aus dem Fenster |
 | Bild ↑ / Bild ↓ | Nach oben / unten schauen, von der Decke bis zur Konsole |
 | Pos1 / Ende | Nach links / rechts schauen |
-| 8 / 9 / 0 | Antwort im Funk wählen |
+| N | Lotsen rufen |
+| K | Kabine rufen |
+| 8 / 9 / 0 | Antwort oder Frage wählen |
 | C | Aussenansicht |
 | O | Copilot rollt |
 | 4 / 5 / 6 / 7 | Autopilot / Rechner / Decke / Konsole |
@@ -109,7 +119,7 @@ Bei **München → Zürich** kannst du die erfundene **Alpenrunde** wählen. Sie
 - Nachtlichter von NASA Black Marble (gemeinfrei).
 - Schrift [B612](https://github.com/polarsys/b612), für Airbus-Cockpits entwickelt, unter der SIL Open Font License 1.1 (`assets/schrift/LICENSE`).
 - Lizenztexte für [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) und [Datenlizenz Deutschland – Namensnennung 2.0](https://www.govdata.de/dl-de/by-2-0).
-- Geräusche entstehen im Browser. Die Stimmen sind mit [ElevenLabs](https://elevenlabs.io) künstlich erzeugt und in der Datei enthalten. Es sind keine echten Funkaufnahmen. Musik gibt es keine.
+- Geräusche entstehen im Browser. Die Stimmen sind mit [ElevenLabs](https://elevenlabs.io) künstlich erzeugt und in der Datei enthalten. Es sind keine echten Funkaufnahmen. Musik gibt es keine. Die Bilder von Essen und Getränken sind mit Higgsfield künstlich erzeugt.
 
 ## Für die Weiterentwicklung
 
