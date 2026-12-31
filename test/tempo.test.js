@@ -28,3 +28,9 @@ test('Triebwerksstart: Die Anleitung nennt jeden fehlenden Handgriff und führt 
   assert.ok(P.eng[1].on,JSON.stringify(off)+' '+S.startInfo(1).t);assert.ok(n<8)
  }
 })
+test('Notschub hört mit genug Fahrt auf und führt nie in eine endlose Übergeschwindigkeit',()=>{
+ const g=game({...L,at:{...L.at,alt:9000,ias:200},steps:[],free:true,events:null},airports,ground),{P,A,S}=g;g.K={X:{},look:{}}
+ P.lever.fill(0);A.athrOn();P.brakeLever=1;let seen=false,over=0
+ for(let i=0;i<30*400;i++){g.tick(()=>{P.stick.x=0;P.stick.y=!seen?1:0});if(P.floor)seen=true;else if(seen&&!A.ap)A.apOn();if(S.over)over++}
+ assert.ok(seen,'Notschub ist angesprungen');assert.ok(!P.floor);assert.equal(over,0);assert.ok(P.lever[0]>.8&&P.brakeLever===0);assert.ok(P.ias>P.speeds().vls&&P.ra>1500)
+})

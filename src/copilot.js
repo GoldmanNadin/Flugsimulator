@@ -16,6 +16,11 @@ export function buildCopilot(P, A) {
     if ((H.flaps || all) && P.air && A.phase === 'goaround' && P.flapLever === 4 && P.vs > -200) flap(3);
     if ((H.flaps || all) && P.air && P.ra > 1200 && up) { if (P.flapLever > 1 && P.ias > v.f + 2) flap(1); else if (P.flapLever === 1 && P.ias > v.s + 4) flap(0); }
     if ((H.levers || all) && A.lvrClb && C.lever == null) { C.lever = DET.clb; say('Schubhebel auf CLIMB', 'clb' + A.phase); }
+    // Nach einer Tempowarnung bleiben Hebel und Bremsklappen leicht vergessen: Mit Autopilot stellt der Copilot sie zurück.
+    if ((H.fcu || all) && A.ap && P.air && P.ra > 1500 && C.lever == null && !A.guard && A.thr !== 'THR IDLE') {
+      if (P.brakeLever > 0 && P.ias < A.target - 5) { P.brakeLever = 0; A.note = { t: 'Der Copilot hat die Bremsklappen wieder eingefahren', at: P.time }; }
+      if (P.lever[0] <= 0.05 && P.lever[1] <= 0.05 && P.eng.some((q) => q.on && !q.fail) && P.ias < A.target - 12) { if (!A.athr) A.athrOn(); C.lever = DET.clb; A.note = { t: 'Zu langsam: Der Copilot stellt die Schubhebel wieder auf CL', at: P.time }; }
+    }
     const app = A.phase === 'approach' || (A.phase === 'descent' && left < A.decel && A.route);
     const gsOn = A.vert?.startsWith('G/S'); if (app && P.air && P.vs < 900) {
       if (H.flaps || all) {

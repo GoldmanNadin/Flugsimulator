@@ -38,6 +38,8 @@
 - [x] Essen und Getränke im Cockpit
 - [x] Warnung „Zu schnell“ sagt genau, was hilft, und wiederholt sich nicht mehr endlos
 - [x] Beim Triebwerksstart zeigt der Schritt live, was noch fehlt und wie weit der Start ist
+- [x] Notschub (A.FLOOR) schaltet sich mit genug Fahrt wieder ab, vorher blieb Vollgas an
+- [x] Direkter Download auf GitHub mit einem Klick
 - [x] Schalter und Drehknöpfe auf Konsole und Decke bewegen sich sichtbar, auch Parkbremse und MASTER
 - [x] Foto-Cockpit, Spielablauf, Oberfläche und Ton
 - [x] Autobremse bremst beim Startabbruch
