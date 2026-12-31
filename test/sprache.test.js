@@ -3,16 +3,16 @@ import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {airports} from './load.js'
 import {TEXT,plan,controller} from '../src/sprache.js'
-import {LINES} from '../src/schule.js'
+import {LINES,stepLines} from '../src/schule.js'
 import {names,pickStand,stands,taxiOut,taxiIn} from '../src/boden.js'
 import {ends,runway} from '../src/nav.js'
 import {city,say} from '../src/flug.js'
 import {fill} from '../src/durchsagen.js'
 import {RAD} from '../src/math.js'
 const there=(role,text)=>{const p=plan(role,text);assert.ok(p,role+' kann das nicht sagen: '+text);for(const o of p)assert.ok(existsSync(new URL('../assets/ton/'+o.id+'.mp3',import.meta.url)),'Aufnahme fehlt: '+o.id);return p}
-test('Alle Sätze von Flugzeug, Copilot, Turm, Radar, Funk und Kabine sind aufgenommen',()=>{
- for(const [role,l] of Object.entries(TEXT))if(role!=='lehrer')for(const t of l)there(role,t)
- for(const [role,l] of [['gpws',LINES.gpws],['kopilot',LINES.kopilot],['turm',LINES.turm]])for(const t of Object.values(l))assert.equal(there(role,t).length,1,t)
+test('Alle Sätze von Fluglehrer, Flugzeug, Copilot, Turm, Radar, Funk und Kabine sind aufgenommen',()=>{
+ for(const [role,l] of Object.entries(TEXT))for(const t of l)there(role,t)
+ for(const [role,l] of [['lehrer',stepLines().map(l=>l[1])],['gpws',LINES.gpws],['kopilot',LINES.kopilot],['turm',LINES.turm]])for(const t of Object.values(l))assert.equal(there(role,t).length,1,t)
 })
 test('Jeder Rollweg, jede Position und jede Bahn lässt sich aussprechen',()=>{
  for(const ap of airports){

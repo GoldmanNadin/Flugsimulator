@@ -11,7 +11,7 @@ Ein Cockpit zum Ausprobieren mit sechs Lektionen, 13 Szenarien und frei geplante
 3. Wähle **Erste Lektion starten**. Wenn du noch nie im Cockpit gesessen hast, beginne mit dieser Lektion. Das Flugzeug steht mit angezogener Parkbremse auf der Bahn.
 4. Ziehe mit der Maus an einer freien Stelle des Bildes, um dich umzusehen. Auf dem Handy klappt das mit einem Finger. Bei wenig Platz drehe das Gerät quer. Die untere Knopfleiste lässt sich seitlich verschieben. Manche Handy-Dateibetrachter können keine Spiele starten. Öffne die Datei dann direkt in einem geeigneten Browser.
 
-Über **Einstellungen** kannst du Ton, Vorlesen, vereinfachte Maße, Steuerhilfen und Bildqualität ändern. Wenn das Bild ruckelt, wähle „Niedrig“. Copilot, Turm, Radar, deine Funkstimme, die Kabinendurchsagen und die englische Computerstimme des Flugzeugs sind aufgenommen und funktionieren ohne Internet. Die Texte des Fluglehrers liest noch die Computerstimme deines Geräts vor. Fehlt sie, lies den Text im Cockpit.
+Über **Einstellungen** kannst du Ton, Vorlesen, vereinfachte Maße, Steuerhilfen und Bildqualität ändern. Wenn das Bild ruckelt, wähle „Niedrig“. Fluglehrer, Copilot, Turm, Radar, deine Funkstimme, die Kabinendurchsagen und die englische Computerstimme des Flugzeugs sind aufgenommen und funktionieren ohne Internet. Nur eigene Durchsagen als Text liest die Computerstimme deines Geräts vor.
 
 ## Leben am Flughafen
 

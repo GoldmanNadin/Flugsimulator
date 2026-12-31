@@ -80,7 +80,8 @@ function open(role,w,next){ // Zahlen und Kürzel in sprechbare Wörter zerlegen
  return /^(?=.{1,5}$)([a-z]{0,2}\d+[a-z]?|[a-z]{1,2})$/.test(w)?low([...w].map(c=>DIGIT[c]??NATO[c.charCodeAt(0)-97])):null
 }
 export function plan(role,text){ // Liste der Aufnahmen mit Pausen, oder null, wenn ein Wort fehlt
- const b=book[role],l=parts((text||'').replace(/Klappen FULL/,'Klappen voll').replace(/(Klappen(?: auf)?) ([123])/,(m,a,n)=>a+' '+ONES[n])),o=[];if(!b||!l.length)return null
+ const b=book[role],all=b?.map.get(parts(text||'').map(p=>p.w).join(' '));if(all)return [{id:all,gap:0}] // ganzer Satz aufgenommen
+ const l=parts((text||'').replace(/Klappen FULL/,'Klappen voll').replace(/(Klappen(?: auf)?) ([123])/,(m,a,n)=>a+' '+ONES[n])),o=[];if(!b||!l.length)return null
  const find=i=>{for(let n=Math.min(b.max,l.length-i);n>0;n--){const id=b.map.get(l.slice(i,i+n).map(p=>p.w).join(' '));if(id)return {id,n}}}
  for(let i=0,guard=0;i<l.length;){
   if(!l[i].w){i++;continue}
