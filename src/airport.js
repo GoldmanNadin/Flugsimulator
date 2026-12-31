@@ -8,6 +8,7 @@ import { unzip } from './ground.js';
 import { RAD, rnd, srand } from './math.js';
 import { airliner, LIVERY } from './models.js';
 import { lack, SHINE } from './lack.js';
+import { buildLife } from './fahrzeuge.js';
 
 export const LAMP = { uLamp: { value: 1 }, uPx: { value: 900 }, uFlashT: { value: 0 } };
 const LVS = /* glsl */ `
@@ -42,7 +43,7 @@ export async function buildAirport(ap, bytes, noise, ground, quality) {
   const flat = (geo, order, opt = {}) => { const m = new THREE.Mesh(geo, airy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2 - order, polygonOffsetUnits: -30 - order * 10, depthWrite: false, transparent: !!opt.map, ...opt }), GRIT(noise))); m.position.y = Y + 0.02; m.renderOrder = order; m.frustumCulled = false; group.add(m); return m; };
   // ---- Vorfeld und Rollwege ----
   const apron = [], tone = big ? [0.235, 0.23, 0.215] : [0.2, 0.198, 0.19]; for (const a of ap.aprons) { const g = new THREE.ShapeGeometry(new THREE.Shape(a.map((p) => new THREE.Vector2(p[0] - ox, -(p[1] - oz))))); g.rotateX(-Math.PI / 2); g.deleteAttribute('uv'); const c = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < c.length; i++) c[i] = tone[i % 3]; g.setAttribute('color', new THREE.BufferAttribute(c, 3)); apron.push(g.toNonIndexed()); }
-  if (apron.length) { const m = flat(mergeGeometries(apron), 1); m.material.emissive.setRGB(1, 0.82, 0.55); m.material.emissiveIntensity = 0; group.userData.apron = m.material; }
+  if (apron.length) { const m = flat(mergeGeometries(apron), 1); m.material.emissive.setRGB(1, 0.86, 0.66); m.material.emissiveIntensity = 0; group.userData.apron = m.material; }
   const tw = new Flat(), line = new Flat(), pave = big ? [0.2, 0.196, 0.184] : [0.115, 0.114, 0.112];
   for (const [pts, w, , kind] of ap.taxi) {
     const q = pts.map(L); for (let i = 0; i < q.length - 1; i++) { const [a, b] = [q[i], q[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.1) continue; const e = bearing(a[0], a[1], b[0], b[1]), s = Math.sin(e * RAD), c = -Math.cos(e * RAD), ex = Math.min(w * 0.22, 5); tw.strip(a[0] - s * ex, a[1] - c * ex, e, l + ex * 2, w, pave); line.strip(a[0], a[1], e, l, 0.4, [0.75, 0.52, 0.06]); if (kind === 0) for (let t = 8; t < l; t += 22) lamps.add(a[0] + s * t, Y + 0.1, a[1] + c * t, GREEN, 0.02); }
@@ -91,8 +92,8 @@ export async function buildAirport(ap, bytes, noise, ground, quality) {
   const L1 = lamps.mesh(), L2 = city.mesh(); group.add(L1, L2);
   // ---- Geparkte Flugzeuge ----
   const spots = []; for (const [x, z, , an] of ap.stands) { if (spots.some((p) => dist(p[0], p[1], x, z) < 44)) continue; let best = null, bd = 1e9; for (const [poly] of ap.terminals) for (const p of poly) { const d = dist(x, z, ...p); if (d < bd) { bd = d; best = p; } } if (an == null && bd > 260) continue; const h = an != null ? 90 + an / RAD : bearing(x, z, ...best); if (rnd() < 0.72) spots.push([x, z, h]); }
-  const parked = []; group.userData.free = (pts) => { const none = new THREE.Matrix4().makeScale(0, 0, 0); for (const o of parked) { o.m.setMatrixAt(o.i, pts.some((p) => dist(p[0], p[1], o.x, o.z) < 42) ? none : o.mat); o.m.instanceMatrix.needsUpdate = true; } }; // Platz für bewegte Flugzeuge
-  const kinds = LIVERY.length, by = Array.from({ length: kinds }, () => []); spots.slice(0, quality.parked).forEach((s, i) => by[i % kinds].push(s)); const jet = lack(noise); by.forEach((list, k) => { if (!list.length) return; const m = new THREE.InstancedMesh(airliner({ livery: k, low: true, flaps: 0 }), jet, list.length); list.forEach(([x, z, h], i) => { const [cx, cz] = ahead(x - ox, z - oz, h, -11); q.setFromAxisAngle(up, -h * RAD); M.compose(pos.set(cx, Y + 3.35, cz), q, sc.set(1, 1, 1)); m.setMatrixAt(i, M); parked.push({ m, i, x: cx + ox, z: cz + oz, mat: M.clone() }); }); m.frustumCulled = false; group.add(m); }); group.userData.spots = spots;
-  group.userData.night = (n) => { L2.visible = n > 0.05; if (group.userData.apron) group.userData.apron.emissiveIntensity = n * 0.02; L2.material.uniforms.uLamp = LAMP.uLamp; }; return group;
+  const parked = []; group.userData.free = (pts) => { const none = new THREE.Matrix4().makeScale(0, 0, 0); for (const o of parked) { o.m.setMatrixAt(o.i, pts.some((p) => dist(p[0], p[1], o.x, o.z) < 42) ? none : o.mat); o.m.instanceMatrix.needsUpdate = true; } group.userData.life?.free(pts); }; // Platz für bewegte Flugzeuge
+  const kinds = LIVERY.length, by = Array.from({ length: kinds }, () => []); spots.slice(0, quality.parked).forEach((s, i) => by[i % kinds].push(s)); const jet = lack(noise); by.forEach((list, k) => { if (!list.length) return; const m = new THREE.InstancedMesh(airliner({ livery: k, low: true, flaps: 0 }), jet, list.length); list.forEach(([x, z, h], i) => { const [cx, cz] = ahead(x - ox, z - oz, h, -11); q.setFromAxisAngle(up, -h * RAD); M.compose(pos.set(cx, Y + 3.35, cz), q, sc.set(1, 1, 1)); m.setMatrixAt(i, M); parked.push({ m, i, h, x: cx + ox, z: cz + oz, mat: M.clone() }); }); m.frustumCulled = false; group.add(m); }); group.userData.spots = spots; const life = (group.userData.life = buildLife(ap, parked, ground, quality, rnd)); group.add(life.group);
+  group.userData.night = (n) => { L2.visible = n > 0.05; if (group.userData.apron) group.userData.apron.emissiveIntensity = n * 0.05; L2.material.uniforms.uLamp = LAMP.uLamp; }; return group;
 }
 const sp = (p, y) => [p[0], y, p[1]];

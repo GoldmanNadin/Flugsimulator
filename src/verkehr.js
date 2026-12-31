@@ -46,8 +46,14 @@ export function buildTraffic(g){
   return false
  }
  T.land=(o,rwy,d)=>{Object.assign(o,{st:'final',d,v:72,ground:false,strip:rwy.ap+rwy.name,route:null,stand:null,pitch:2});return true}
+ const give=o=>{ // Vorfahrt: Wer in den Rollweg des Spielers einbiegt, wartet, solange der Spieler zuerst dort ist
+  const M=g.M,R=M.route;if(!R||!P.onGround||P.towed||P.gs<2||dist(o.pos[0],o.pos[2],P.pos[0],P.pos[2])>260)return false
+  const mine=[];for(let w=0;w<=170;w+=10)mine.push(at(R,Math.min(R.len,M.s+w)))
+  for(let u=0;u<=120;u+=8){const q=at(o.route,Math.min(o.route.len,o.s+u)),i=mine.findIndex(p=>dist(p.x,p.z,q.x,q.z)<34);if(i>=0)return u>=30&&i*10/(P.gs*.5144)<u/Math.max(3,o.v)+10}
+  return false
+ }
  const go=(o,dt,limit)=>{ // auf dem Rollweg fahren
-  const q=at(o.route,o.s),n=at(o.route,Math.min(o.route.len,o.s+22)),bend=Math.abs(diff(n.brg,q.brg)),left=limit-o.s,stop=inway(o)
+  const q=at(o.route,o.s),n=at(o.route,Math.min(o.route.len,o.s+22)),bend=Math.abs(diff(n.brg,q.brg)),left=limit-o.s,stop=inway(o)||give(o)
   o.wait=stop?(o.wait||0)+dt:Math.max(0,(o.wait||0)-dt*2)
   o.v=toward(o.v,stop?0:Math.min(bend>12?4.5:9,Math.sqrt(2*.5*Math.max(0,left))),dt*(stop?1.6:.7));o.s=Math.min(limit,o.s+o.v*dt)
   const p=at(o.route,o.s),h=at(o.route,Math.min(o.route.len,o.s+9));o.hdg+=clamp(diff(o.s+9<o.route.len?bearing(p.x,p.z,h.x,h.z):p.brg,o.hdg),-22*dt,22*dt);place(o,p.x,p.z,o.hdg)

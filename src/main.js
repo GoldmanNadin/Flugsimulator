@@ -9,6 +9,7 @@ import {game,dt} from './spiel.js'
 import {audio} from './ansagen.js'
 import {buildUI} from './ui.js'
 import {at} from './boden.js'
+import {crew} from './abfertigung.js'
 
 const $=id=>document.getElementById(id)
 const status=$('status'),menu=$('menu'),flight=$('flight')
@@ -99,6 +100,7 @@ function draw(delta){
  const out=!!g.outside;W.outside=out;W.blur=({aus:0,stark:1.8})[ui.cfg.feel]??1;W.flames=[1,2].map(i=>g.S.fail['fire'+i]>0?1:0);feel(P,env,delta,out);F.layer.style.visibility=out?'hidden':'visible'
  const M=g.M,way=M?.route&&P.onGround&&!P.towed&&(M.phase==='in'?M.clear.stand:M.clear.taxi)?M.route:null
  if(way!==trail){trail=way;const l=[];if(way)for(let s=0;s<way.len;s+=15){const q=at(way,s);l.push([q.x,q.z])}W.guide(l)}
+ W.crew(P.ra<900?crew(Object.create(g,{P:{value:P}})):[])
  W.own(out?P:null,out&&g.S.lights())
  W.day=task.day||170;W.hour=env.clock();W.sun.copy(sunVector(W.day,W.hour))
  if(out){
@@ -129,4 +131,4 @@ requestAnimationFrame(frame)
 ui=buildUI({I,start,pause,rewind,speed,airports:assets.airports,resize})
 
 const sounds=audio(ui.cfg)
-ui.audio=sounds.enable;ui.mute=sounds.pause
+ui.audio=sounds.enable;ui.mute=sounds.pause;ui.speak=sounds.speak;ui.hush=sounds.hush

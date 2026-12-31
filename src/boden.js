@@ -1,4 +1,5 @@
 // Am Boden: Rollwegenetz aus den echten Rollwegen, Parkpositionen, Wegsuche, Zurückschieben und Rollhilfe.
+import {dock} from './abfertigung.js'
 import {bearing,dist,ahead} from './geo.js'
 import {RAD,KT,clamp,diff,deg360} from './math.js'
 
@@ -86,7 +87,7 @@ export function stands(ap){ // brauchbare Positionen für den A320: Nase am Punk
  return net.stands=out
 }
 export function pickStand(ap,seed=0,toward){
- const l=stands(ap).map(s=>({s,c:(s.near<90?0:200)+dist(...s.pos,s.join.x,s.join.z)+(toward?dist(...s.pos,...toward)*.02:0)})).sort((a,b)=>a.c-b.c).slice(0,12)
+ const l=stands(ap).map(s=>({s,c:(s.near<90?0:200)+(dock(ap,{x:s.pos[0],z:s.pos[1],h:s.h})?0:250)+dist(...s.pos,s.join.x,s.join.z)+(toward?dist(...s.pos,...toward)*.02:0)})).sort((a,b)=>a.c-b.c).slice(0,12)
  return l.length?l[seed%l.length].s:null
 }
 // ---- Wege ----
@@ -159,7 +160,7 @@ export const names=r=>{const o=[];for(const p of r.pts)if(p.name&&!p.rwy&&p.name
 export function pushPlan(stand,route){ // rückwärts gerade, dann im Bogen auf den Rollweg, bis die Nase in Rollrichtung zeigt
  const c=route.pts[0],first=route.pts.find(p=>p.s>12)||route.pts[1],goal=bearing(c.x,c.z,first.x,first.z),turn=diff(goal,stand.h),d=dist(...stand.pos,c.x,c.z)
  const r=clamp((d-8)/Math.max(.12,Math.tan(Math.min(Math.abs(turn),130)*RAD/2)),16,34),arc=Math.abs(turn)*RAD*r
- return {h0:stand.h,turn,r,straight:Math.max(4,d-r*Math.tan(Math.min(Math.abs(turn),130)*RAD/2)),arc,end:14}
+ return {h0:stand.h,turn,r,straight:Math.max(4,d-r*Math.tan(Math.min(Math.abs(turn),130)*RAD/2)),arc,end:6}
 }
 export const pushLen=p=>p.straight+p.arc+p.end
 export function pushPose(stand,p,s){ // Lage nach s Metern
@@ -189,7 +190,7 @@ export function surface(airports){
   const ap=airports.find(a=>Math.abs(a.x-x)<4500&&Math.abs(a.z-z)<4500)
   if(ap&&!onRunway(ap,x,z,9)){
    const inside=poly=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [a,b]=poly[i],[d,e]=poly[j];if(b>z!==e>z&&x<(d-a)*(z-b)/(e-b)+a)c=!c}return c}
-   v=closest(network(ap),x,z)?.d<26||ap.aprons.some(inside)||ap.stands.some(s=>dist(s[0],s[1],x,z)<(ap.stands.length<9?170:70))||stands(ap).some(s=>seg(x,z,s.pos,[s.join.x,s.join.z]).d<45)?0:1
+   v=closest(network(ap),x,z)?.d<26||ap.aprons.some(inside)||ap.stands.some(s=>dist(s[0],s[1],x,z)<(ap.stands.length<9?170:70))||stands(ap).some(s=>seg(x,z,s.pos,[s.join.x,s.join.z]).d<60)?0:1
   }
   if(cache.size>4000)cache.clear()
   cache.set(key,v);return v

@@ -13,6 +13,18 @@ Ein Cockpit zum Ausprobieren mit sechs Lektionen, 13 Szenarien und frei geplante
 
 Über **Einstellungen** kannst du Ton, Vorlesen, vereinfachte Maße, Steuerhilfen und Bildqualität ändern. Wenn das Bild ruckelt, wähle „Niedrig“. Für Ansagen nutzt das Spiel eine auf dem Gerät vorhandene deutsche Stimme, für die englischen Warnungen des Flugzeugs eine englische, falls vorhanden. Fehlt die deutsche Stimme, lies den Text im Cockpit.
 
+## Leben am Flughafen
+
+Beginnst du auf der Parkposition, siehst du die ganze Abfertigung: Einsteigen, Gepäck, Tanken und Verpflegung. Sie dauert knapp drei Minuten, in echt sind es etwa 40. Mit **Copilot, mach das** geht es schneller. Steht das Terminal nah genug, kommt eine Fluggastbrücke, sonst eine Treppe mit Bus. Erst wenn alle an Bord sind, kannst du um das Zurückschieben bitten. Nach der Landung winkt dich ein Einweiser auf die Position. Mit **Außen** schaust du von draussen zu.
+
+Die Gebäude und Parkpositionen stammen aus der echten Karte. Wo genau die Brücken stehen, berechnet das Spiel selbst. Es zeigt also nicht jede echte Brücke. Die Fluglinie „Gipfel Air“ ist erfunden.
+
+## Eigene Durchsagen
+
+Tippe im Flug unten auf **Durchsage** oder im Menü unter **Einstellungen** auf **Eigene Durchsagen**. Dort schreibst du eigene Texte oder nimmst deine Stimme auf (höchstens 90 Sekunden). Du kannst auch eine Tondatei wählen. Wörter wie Zielort, Höhe und Uhrzeit füllt das Spiel im Flug selbst aus. Jede Durchsage läuft auf Knopfdruck oder von selbst, zum Beispiel nach dem Start.
+
+Texte und Aufnahmen bleiben in deinem Browser auf diesem Gerät. Löschst du die Browserdaten, sind sie weg. Für die Aufnahme muss der Browser das Mikrofon benutzen dürfen. Warnungen des Flugzeugs unterbrechen eine Durchsage.
+
 ## Dein erster Flug im Spiel
 
 - **Zeig mir** dreht den Blick zum gesuchten Schalter. Ein gelber Pfeil markiert ihn. **Copilot, mach das** übernimmt ausgewählte Schritte. Die Anleitung bleibt stehen, bis der Schritt erledigt ist. Über **Bisherige Schritte** kannst du zurücklesen.

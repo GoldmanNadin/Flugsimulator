@@ -117,6 +117,9 @@ legend{color:var(--gold);font-weight:700;padding:0 8px}.slide{display:flex;align
 #pad span{position:absolute;left:0;right:0;text-align:center;font-size:10px;color:#dbe8f5;top:8px}#pad span+span{top:auto;bottom:8px}
 #big{width:100%;height:auto;border-radius:10px}#places{padding-left:26px;font-size:14px}#places li{margin:8px 0}#places li::marker{color:var(--gold);font-weight:800}
 dialog{max-height:94vh;overflow:auto}
+.pa{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}.pa button{margin:0}.pa .go{text-align:left;display:grid;gap:2px}.pa em{font-style:normal;font-size:12px;font-weight:500;color:var(--muted)}
+dialog input:not([type=checkbox]),dialog textarea{font:inherit;color:inherit;background:#0b1726;border:1px solid var(--line);border-radius:9px;padding:9px 11px;min-width:0}dialog textarea{resize:vertical;line-height:1.45}
+dialog label{margin:10px 0}label.tall{display:grid;justify-content:stretch;gap:5px}.paName input{flex:1 1 200px}#paWords button{font-size:12px;padding:6px 9px;font-weight:500}#paNote{min-height:1.4em;margin:10px 0 0;color:var(--gold);font-size:14px}dialog h3{margin:16px 0 0}dialog .warn{color:#ffb4a8}dialog [hidden]{display:none}
 /* Warnmeldungen */
 #alarm{top:12px;left:calc(50% + 20px);transform:translateX(-50%);width:min(460px,calc(100vw - 740px));min-width:300px;max-height:calc(100% - var(--bar,48px) - 40px);overflow:auto;padding:12px 14px;border-radius:12px;pointer-events:auto;z-index:8;background:#2a0d0df7;border:3px solid #ff5a45;box-shadow:0 6px 30px #000a;color:#fff}
 #alarm.yellow{background:#2b210af7;border-color:#ffb52e}
@@ -156,3 +159,4 @@ header{padding:12px 4%}#content,footer{width:94%}#tabs{font-size:12px;white-spac
 #funk{top:auto;bottom:calc(var(--bar,80px) + 200px);width:calc(100vw - 8px)}#actions button{padding:5px;font-size:11px}
 #message{max-width:90vw;bottom:calc(var(--bar,80px) + 174px)}
 }
+@media(max-height:510px) and (min-width:561px){nav{flex-wrap:nowrap;overflow-x:auto;justify-content:safe center}#flight #bar button{padding:6px 4px;font-size:12px;flex:none}#viewSel{font-size:11.5px;padding:5px;flex:none}}

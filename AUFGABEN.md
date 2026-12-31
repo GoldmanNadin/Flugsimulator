@@ -15,7 +15,10 @@
 - [x] Grafik: Hausfassaden, Lack mit Schmutz, Wellen, Wolken von innen, Leuchten, Feuer, Bewegungsunschärfe
 - [ ] Hintergrundbild im Menü durch ein fotoechtes Bild ersetzen
 - [ ] Flug speichern und später weiterfliegen
-- [ ] Leben am Flughafen: Fluggastbrücke, Tankwagen, Gepäckwagen, Einsteigen
+- [x] Leben am Flughafen: Fluggastbrücke, Treppe und Bus, Tankwagen, Gepäckwagen, Verpflegung, Schlepper, Einweiser und Einsteigen
+- [x] Flugzeug neu gebaut: echte Rumpfform, Cockpitscheiben um die Nase, gebogene Flügelspitzen, Triebwerke mit Tiefe
+- [x] Eigene Durchsagen: Text schreiben oder eigene Stimme aufnehmen, per Knopf oder automatisch abspielen
+- [x] Andere Flugzeuge gewähren dir beim Rollen Vorfahrt
 - [ ] Durchsagen und Geräusche in der Kabine
 - [ ] Enteisen vor dem Start bei Schnee
 - [x] Wegpunkt-Namen auf der Karte ohne Überlappung

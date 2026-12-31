@@ -1,3 +1,5 @@
+import {buildSpeech} from './sprechen.js'
+import {due} from './durchsagen.js'
 import {LESSONS,SCENES,SKY} from './schule.js'
 import {runway,buildRoute,ends} from './nav.js'
 import {CITY as names,suggest} from './flug.js'
@@ -53,7 +55,7 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
    }
   }else if(tab===2)free(el)
   else{
-   el.innerHTML='<h1>Einstellungen</h1><fieldset id="prefs"><label>Bildqualität<select id="quality">'+options({auto:'Automatisch',niedrig:'Niedrig',mittel:'Mittel',hoch:'Hoch'},cfg.quality)+'</select></label><label>Bewegung spüren<select id="feel">'+options({aus:'Aus',normal:'Normal',stark:'Stark'},cfg.feel)+'</select></label></fieldset><button id="manual">Legende & Anleitung</button>'
+   el.innerHTML='<h1>Einstellungen</h1><fieldset id="prefs"><label>Bildqualität<select id="quality">'+options({auto:'Automatisch',niedrig:'Niedrig',mittel:'Mittel',hoch:'Hoch'},cfg.quality)+'</select></label><label>Bewegung spüren<select id="feel">'+options({aus:'Aus',normal:'Normal',stark:'Stark'},cfg.feel)+'</select></label></fieldset><button id="manual">Legende & Anleitung</button> <button id="mine">Eigene Durchsagen</button>'
    $('quality').onchange=e=>{cfg.quality=e.target.value;save()}
    $('feel').onchange=e=>{cfg.feel=e.target.value;save()}
    for(const [key,t] of Object.entries({units:'Tempo in km/h und Höhe in Metern',stick:'Steuerknüppel einblenden',buttons:'Schnelltasten einblenden',sound:'Ton',speech:'Anweisungen vorlesen'})){
@@ -67,16 +69,19 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
     const label=document.createElement('label');label.innerHTML=t+'<select id="'+id+'">'+options(opts,v)+'</select>'
     label.onchange=e=>{set(e.target.value);I.save()};$('prefs').append(label)
    }
-   $('manual').onclick=legend
+   $('manual').onclick=legend;$('mine').onclick=talk.list
   }
  }
+ function shut(){$('status').close();if(g){g.paused=false;out.mute(false)}}
+ const talk=buildSpeech({dialog,close:shut,play:(q,name,preview)=>out.speak?.(q,g,name,preview,talk.note),hush:()=>out.hush?.(),game:()=>g})
+ $('status').addEventListener('close',()=>talk.end())
  function dialog(html,label='Zurück',fn){
   const s=$('status');if(g){g.paused=true;out.mute(true)}
-  s.innerHTML=html;button('status','close',label,()=>{s.close();if(g){g.paused=false;out.mute(false)};fn?.()}).className='primary'
-  s.showModal()
+  s.innerHTML=html;button('status','close',label,()=>{if(fn){fn();return}shut()}).className='primary'
+  if(!s.open)s.showModal();s.scrollTop=0
  }
  function intro(l){
-  dialog('<small>Szenario · '+l.min+' Minuten</small><h2>'+l.title+'</h2><p>'+l.brief+'</p><p class="muted">'+l.steps[0].t+'</p>','Flug starten',()=>start(l))
+  dialog('<small>Szenario · '+l.min+' Minuten</small><h2>'+l.title+'</h2><p>'+l.brief+'</p><p class="muted">'+l.steps[0].t+'</p>','Flug starten',()=>{shut();start(l)})
   button('status','cancel','Zurück',()=>$('status').close())
  }
  function free(el){
@@ -221,7 +226,7 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
    dialog('<small>Flugplan</small><h2>'+g.task.title+'</h2><p>'+(g.task.from||'In der Luft')+' → '+(g.to?g.to.ap+'/'+g.to.name:'Übungsgebiet')+'</p><p>'+(r?r.legs.map((l,i)=>i===g.A.i?'<b class="ok">'+l.name+'</b>':l.name).join(' → '):'Freies Üben')+'</p><p>Flugzeit '+Math.floor(g.t/60)+' Minuten</p>')
   });bar('legend','Legende',legend)
   if(g.M){bar('checks','Checkliste',()=>{g.showCheck=!g.showCheck;$('check').dataset.k=''});if(!$('funk').hidden)bar('radioB','Funk',()=>$('funk').hidden=!$('funk').hidden)}
-  bar('where1','Ablesen',overview)
+  bar('where1','Ablesen',overview);bar('pa','Durchsage',talk.list)
   bar('stick','Stick',()=>{$('pad').hidden=$('thr').hidden=!$('pad').hidden})
   bar('buttons','Tasten',()=>$('actions').hidden=!$('actions').hidden)
   $('bar').insertAdjacentHTML('beforeend','<span id="views"></span><select id="viewSel" aria-label="Ansicht wählen">'+options(views,'vorn')+'</select>')
@@ -324,7 +329,8 @@ export function buildUI({I,start,pause,rewind,speed,airports,resize}){
   $('thr').firstChild.style.bottom=clamp(12+P.lever[0]*80,0,92)+'%'
   const route=task.to?(task.from?.split('/')[0]||'Flug')+' → '+(g.to?g.to.ap+'/'+g.to.name:task.to)+' · '+Math.round((P.air?A.left||0:P.touch?0:A.route?.len||0)/NM)+' NM':'A320neo'
   $('metrics').innerHTML=route+'<br>'+(cfg.units?Math.round(P.ias*1.852)+' km/h · '+Math.round(P.alt*.3048)+' m':Math.round(P.ias)+' kt · '+Math.round(P.alt)+' ft')+' · '+Math.round(A.magHdg())+'°<br>Klappen '+P.flapLever+' · Schub '+Math.round(P.lever[0]*100)+' %'+(!P.air&&!P.touch?' · Abheben '+Math.round(P.speeds().vr*(cfg.units?1.852:1)):'')
-  const note=[A.note,C.said,g.call].filter(o=>o&&P.time-o.at<7&&P.time>=o.at).sort((a,b)=>b.at-a.at)[0]
+  const note=[A.note,C.said,g.call].filter(o=>o&&P.time-o.at<(o.dur||7)&&P.time>=o.at).sort((a,b)=>b.at-a.at)[0]
+  const own=due(talk.B.list,g);if(own)out.speak?.(own,g,talk.B.name)
   $('message').textContent=I.mouse?'Maus steuert · M zum Beenden':note?.t||''
   const item=!g.outside&&K.pick(I.pointer),tip=$('tip')
   tip.hidden=!item||!!I.drag||I.used==='finger'||I.mouse

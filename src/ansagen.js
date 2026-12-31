@@ -1,17 +1,38 @@
 import {buildSound} from './ton.js'
 import {LINES,stepLines} from './schule.js'
+import {fill,voices} from './durchsagen.js'
 const instructions=new Map(stepLines())
 export function audio(cfg){
  const sound=buildSound(),voice=window.speechSynthesis
- let last,paused=true
- function say(text,cut=true,lang='de'){
+ let last,paused=true,pa=null,wait=[]
+ function say(text,cut=true,lang='de',urgent=false){
+  if(pa&&!pa.preview&&!paused){if(!urgent){wait=[...wait.slice(-1),[text,cut,lang]];return}hush()} // Warnungen gehen vor, alles andere wartet
   if(!text||!cfg.sound||!cfg.speech||!voice||!window.SpeechSynthesisUtterance||paused)return
   const local=voice.getVoices().filter(v=>v.localService),pick=l=>local.find(v=>v.lang.startsWith(l)),chosen=pick(lang)||pick('de')
   if(!chosen)return
   if(cut)voice.cancel();else if(voice.speaking)return
   const u=new SpeechSynthesisUtterance(text);u.lang=chosen.lang;u.voice=chosen;u.rate=.98;voice.speak(u)
  }
+ const german=()=>{const l=voice?.getVoices().filter(v=>v.localService&&v.lang.startsWith('de'))||[];return l[0]}
+ function hush(){const o=pa;pa=null;wait=[];if(o){clearTimeout(o.timer);clearInterval(o.poll);o.src?.stop();if(o.tts)voice.cancel()}}
+ // Eigene Durchsage abspielen. Gibt einen Hinweis zurück, wenn etwas fehlt.
+ async function speak(q,g,name,preview,note){
+  hush();const text=fill(q.text,g,name);if(g&&!preview)g.call={at:g.P.time,t:text?'Durchsage: „'+text+'“':'Durchsage: '+q.title,dur:Math.max(7,text.length/14)}
+  if(!cfg.sound){note?.('Der Ton ist ausgeschaltet.');return}
+  const me=pa={preview},end=()=>{if(pa!==me)return;clearInterval(me.poll);pa=null;const w=wait;wait=[];w.forEach((a,i)=>say(a[0],!i&&a[1],a[2]))}
+  try{sound.start()}catch{}
+  if(!preview||paused)voice?.cancel()
+  const data=q.rec?q.data||await voices.get(q.id):null;if(pa!==me)return
+  const gap=sound.ding()*1000
+  me.timer=setTimeout(async()=>{
+   if(data){const s=await sound.pa(data,end);if(pa!==me){s?.stop();return}if(s){me.src=s;return}note?.('Diese Aufnahme lässt sich nicht abspielen.')}
+   const v=german();if(!text||!v||!window.SpeechSynthesisUtterance){if(text&&!v)note?.('Auf diesem Gerät gibt es keine deutsche Computerstimme. Nimm die Durchsage selbst auf.');if(g&&!preview&&text&&!v)g.call={at:g.P.time,t:'Keine deutsche Computerstimme gefunden. Text: „'+text+'“',dur:12};end();return}
+   voice.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=v.lang;u.voice=v;u.rate=.95;u.onend=u.onerror=end;me.tts=u;voice.speak(u)
+   let quiet=0;me.poll=setInterval(()=>{quiet=voice.speaking||voice.pending?0:quiet+1;if(quiet>3)end()},500)
+  },gap)
+ }
  function pause(p){
+  hush()
   paused=p||!cfg.sound
   if(paused)voice?.cancel()
   sound.pause(paused)
@@ -24,7 +45,7 @@ export function audio(cfg){
  function update(g,d){
   const {P,S,A,C,K,task,env}=g
   if(!paused)sound.update(d,P,S,A,env.world,K,true,false)
-  const announce=(t,cut,lang)=>{if(!t)return;g.call={at:P.time,t};say(t,cut,lang)}
+  const announce=(t,cut,lang)=>{if(!t)return;g.call={at:P.time,t};say(t,cut,lang,cut)}
   if(last!==g.step){last=g.step;say(instructions.get(task.id+'-'+last)||g.current()?.t)}
   if(C.said&&g.flags.said!==C.said.at){g.flags.said=C.said.at;announce(C.said.t,false)}
   const v=P.speeds()
@@ -42,5 +63,5 @@ export function audio(cfg){
    else announce(LINES.gpws[id]||LINES.kopilot[id]||id,true,LINES.gpws[id]?'en':'de')
   }
  }
- return {fx,enable,pause,update}
+ return {fx,enable,pause,update,speak,hush}
 }

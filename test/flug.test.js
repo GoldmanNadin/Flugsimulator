@@ -9,6 +9,8 @@ import {buildRoute,pathAlt} from '../src/nav.js'
 import {suggest} from '../src/flug.js'
 import {ahead} from '../src/geo.js'
 import {FT,NM} from '../src/math.js'
+import {crew,dock,progress,TURN} from '../src/abfertigung.js'
+import {stands} from '../src/boden.js'
 const {ground}=await loadGround()
 const make=(f={},from='LOWS/15',to='EDDM/26R',help={gear:true,flaps:true,fcu:true})=>game({id:'frei',title:'Test',from,to,at:{type:'runway',flaps:1},hour:12,free:true,help,w:{...LESSONS[0].w,...SKY.wolkig,wind:{dir:150,kt:6}},steps:[],flight:{start:'stand',seed:4,load:{pax:140,cargo:1000,fuel:5500},...f}},airports,ground)
 const go=(g,s,until)=>{for(let i=0;i<s*30;i++){const q=g.current();if(q?.do&&g.elapsed%2<.04)q.do(g);g.tick();if(until?.(g))return true}return false}
@@ -25,7 +27,7 @@ test('30 s zurück stellt Funk, Verkehr und Schlepper wieder her',()=>{
  assert.equal(g.M.clear,clear);g.T.list.forEach((o,i)=>assert.ok(o.pos[1]<-1e4&&x[i][1]<-1e4||Math.hypot(o.pos[0]-x[i][0],o.pos[2]-x[i][2])<160));go(g,1);assert.ok(Number.isFinite(g.P.pos[0]))
 })
 test('Falsche Rückmeldung und Start ohne Freigabe fallen auf',()=>{
- const g=make({},undefined,undefined,{});g.funk.pick(0);go({...g,current:()=>null},0);for(let i=0;i<30*5;i++)g.tick()
+ const g=make({},undefined,undefined,{});assert.ok(!g.funk.options().some(o=>/schieb/i.test(o.k)),'erst nach dem Einsteigen');g.M.turn.fast=true;for(let i=0;i<30*14;i++)g.tick();assert.ok(g.M.turn.done);g.funk.pick(0);go({...g,current:()=>null},0);for(let i=0;i<30*5;i++)g.tick()
  assert.ok(g.M.rad.pending);g.funk.pick(g.funk.options().findIndex(o=>!o.ok&&!o.repeat));assert.equal(g.M.hits.length,1);assert.ok(!g.M.clear.push)
  g.funk.pick(g.funk.options().findIndex(o=>o.ok));assert.ok(g.M.clear.push)
  const r=make({start:'runway'},undefined,undefined,{});r.P.parking=false;r.P.lever.fill(1);for(let i=0;i<30*25;i++)r.tick();assert.ok(r.M.hits.includes('Ohne Startfreigabe losgerollt'))
@@ -67,4 +69,16 @@ test('Durchstarten: der Turm führt zu einem neuen Anflug',()=>{
  assert.equal(M.arounds,1);assert.equal(M.phase,'air');assert.ok(!M.clear.land);assert.equal(A.lat,'NAV');assert.ok(A.ap)
  for(let i=0;i<30*900&&M.phase!=='final';i++)g.tick()
  assert.equal(M.phase,'final');assert.ok(M.clear.land||M.told||M.rad.pending||M.rad.soon,'wieder im Anflug')
+})
+test('Abfertigung: Einsteigen läuft, wartet und geht 30 s zurück',()=>{
+ const g=make(),load=g.env.desk.sheet.given,wait=s=>{for(let i=0;i<30*s;i++)g.tick()}
+ g.P.parking=false;wait(1);assert.ok(g.P.parking&&g.M.phase==='gate','Bremse bleibt zu, solange die Türen offen sind')
+ wait(60);const a=progress(g.M,load).pax;assert.ok(a>20&&a<load.pax);const kinds=new Set(crew(g).map(o=>o.k));for(const k of ['fuel','tug','cart','belt','food','man','cone','chock'])assert.ok(kinds.has(k),k)
+ wait(29);assert.ok(progress(g.M,load).pax>a);g.rewind();assert.ok(Math.abs(progress(g.M,load).pax-a)<5)
+ wait(TURN);assert.ok(g.M.turn.done);assert.equal(progress(g.M,load).pax,load.pax)
+ for(const o of crew(g))assert.ok([o.x,o.z,o.h].every(Number.isFinite),o.k)
+})
+test('Fluggastbrücken gibt es nur nahe am echten Terminal',()=>{
+ let n=0;for(const a of airports)for(const s of stands(a)){const d=dock(a,{x:s.pos[0],z:s.pos[1],h:s.h});if(d){n++;assert.ok(d.d>=9&&d.d<=44&&d.h>=5)}}
+ assert.ok(n>80,'Brücken: '+n)
 })

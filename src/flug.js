@@ -6,6 +6,7 @@ import {at,locate,names,nextTurn,onRunway,pickStand,pushLen,pushPlan,pushPose,st
 import {bestRunway,fuelPlan,takeoff,weights} from './beladung.js'
 import {buildTraffic} from './verkehr.js'
 import {CHECKS,complete,run} from './checks.js'
+import {newTurn,sentence,serve} from './abfertigung.js'
 import {SCENES} from './schule.js'
 export const CITY={EDDM:'München',LSZH:'Zürich',LOWS:'Salzburg',LOWI:'Innsbruck',EDNY:'Friedrichshafen',EDJA:'Memmingen',EDDS:'Stuttgart',LOWL:'Linz'}
 export const city=(ap)=>CITY[ap.id||ap]||ap.name||ap
@@ -23,7 +24,7 @@ export function buildFlight(g){
  const M=g.M={phase:f.start==='runway'?'line':'gate',seed:f.seed||7,stand:null,inStand:null,route:null,s:0,push:null,clear:{},hits:[],chk:{},rad:{log:[],pending:null,station:null,n:0},auto:false,left:false,vacated:false,phaseAt:0}
  if(f.start!=='runway'){M.stand=(f.stand&&stands(home).find(s=>s.name===f.stand))||pickStand(home,f.seed||0);if(!M.stand)M.phase='line'}
  if(M.stand){M.route=taxiOut(home,M.stand,g.from);if(!M.route){M.stand=null;M.phase='line'}}
- if(M.stand)M.plan=pushPlan(M.stand,M.route)
+ if(M.stand){M.plan=pushPlan(M.stand,M.route);M.turn=newTurn()}
  env.soft=surface(airports)
  const altn=()=>[...airports].filter(a=>a.id!==g.to?.ap).sort((a,b)=>dist(a.x,a.z,g.to.x,g.to.z)-dist(b.x,b.z,g.to.x,g.to.z))[0]
  const plan=()=>{sheet.plan=fuelPlan(A.route.len,sheet.zfw)};plan()
@@ -103,7 +104,7 @@ export function buildFlight(g){
   if(R.soon||R.later)return []
   const o=[]
   if(!radio)return o
-  if(M.phase==='gate'&&!M.clear.push&&S.elec.dc)o.push(request('Position '+M.stand.name+', erbitten Anlassen und Zurückschieben','push'))
+  if(M.phase==='gate'&&M.turn.done&&!M.clear.push&&S.elec.dc)o.push(request('Position '+M.stand.name+', erbitten Anlassen und Zurückschieben','push'))
   if(M.stand&&['start','taxi'].includes(M.phase)&&!M.clear.taxi&&running())o.push(request('erbitten Rollen','taxi'))
   if((M.phase==='hold'||M.phase==='line'||M.phase==='taxi'&&M.route.hold-M.s<180)&&!M.clear.takeoff)o.push(request('Rollhalt Bahn '+rw(g.from.name)+', abflugbereit','takeoff',blocked))
   if(P.touch&&P.onGround&&M.vacated&&M.inStand&&!M.clear.stand)o.push(request('Bahn '+rw(g.to.name)+' verlassen, erbitten Rollen','stand'))
@@ -158,6 +159,8 @@ export function buildFlight(g){
  const stopAt=()=>M.phase==='in'?M.clear.stand||!M.vacated?M.route.len:(M.gap??=M.s+30):M.clear.takeoff?M.route.len-15:M.clear.taxi?M.route.hold:0
  const holdOn=()=>stopAt()-M.s<5||T&&T.ahead(M.route,M.s)<70
  function groundwork(dt){
+  serve(g,dt)
+  if(M.phase==='gate'&&!P.parking&&!M.turn.done){P.parking=true;C.said={t:'Noch nicht, die Türen sind offen. Wir warten, bis alle eingestiegen sind.',at:P.time}}
   if(M.phase==='gate'&&M.clear.push&&!P.parking){go('push');M.push=0;M.v=0}
   if(M.phase==='push'){
    const total=pushLen(M.plan),goal=P.parking||M.push>=total?0:Math.min(1.4,.25+M.push*.1,.2+(total-M.push)*.25);M.v+=clamp(goal-M.v,-.6*dt,.35*dt)
@@ -190,7 +193,9 @@ export function buildFlight(g){
     if(!strip&&P.gs<40&&!M.vacated&&!onRunway(ap,P.pos[0],P.pos[2],22)){M.vacated=true;if(radio){R.station=station();last(R.station.name,SELF+', willkommen am Boden. Melden Sie sich zum Rollen.')}}
    }
    if(P.gs<.5&&P.parking&&!P.eng[0].on&&!P.eng[1].on&&!strip&&complete(g,'parking')&&!g.result)M.parked=(M.parked||0)+dt;else M.parked=0
-   if(M.parked>2)done(M.inStand&&dist(...M.inStand.pos,P.pos[0],P.pos[2])<8?'Du stehst auf deiner Parkposition '+M.inStand.name+'.':'Du hast sicher abgestellt.')
+   const atStand=M.inStand&&dist(...M.inStand.pos,P.pos[0],P.pos[2])<8
+   if(atStand&&P.gs<.5&&P.parking&&!P.eng[0].on&&!P.eng[1].on){if(!M.docked)C.said={t:'Triebwerke sind aus. Fluggastbrücke oder Treppe kommt, dann dürfen alle aussteigen.',at:P.time};M.docked=(M.docked||0)+dt}
+   if(M.parked>2&&(!atStand||M.docked>22))done(M.inStand&&dist(...M.inStand.pos,P.pos[0],P.pos[2])<8?'Du stehst auf deiner Parkposition '+M.inStand.name+'.':'Du hast sicher abgestellt.')
   }
   // Copilot rollt
   if(M.auto){
@@ -207,6 +212,7 @@ export function buildFlight(g){
  }
  g.taxiHelp=()=>{if(!M.route||!P.onGround)return;M.auto=!M.auto;M.waits=false;if(M.auto)P.parking=false;C.said={t:M.auto?'Ich rolle für dich. Lenken oder Bremsen übernimmt wieder du.':'Du hast die Steuerung am Boden.',at:P.time}}
  g.turnInfo=()=>{ // Rollhilfe als Satz
+  if(M.phase==='gate')return sentence(M,load)
   if(!M.route||!P.onGround||P.towed||!['start','taxi','hold','line','in'].includes(M.phase))return null
   if(M.phase==='in'&&!M.clear.stand&&M.vacated)return null
   const to=M.phase==='in'?M.route.len:M.route.hold,left=to-M.s,q=nextTurn(M.route,M.s),m=d=>d>95?Math.round(d/50)*50:Math.round(d/10)*10
@@ -229,6 +235,7 @@ export function buildFlight(g){
   if(f.start==='cold')steps.push(...cold.slice(0,9).filter(q=>q.c!=='beacon'))
   steps.push({t:'Trage im Bordrechner Gewicht und Startdaten ein: INIT, dann PERF. Die Zeilentaste ohne Eingabe übernimmt den Vorschlag.',c:'PERFk',k:'Tasten am Bordrechner anklicken',ok:()=>g.mcdu.ready().init&&g.mcdu.ready().perf,do:()=>g.mcdu.fill(),min:.5})
   steps.push(check('cockpit'))
+  steps.push({t:'Warte, bis alle eingestiegen sind und Gepäck und Treibstoff an Bord sind. Mit C siehst du von aussen zu.',k:'„Copilot, mach das“ geht schneller',ok:()=>M.turn.done,do:()=>{M.turn.fast=true},min:.5})
   if(radio)steps.push(talk('Bitte die Rollkontrolle um das Zurückschieben und bestätige die Freigabe.',()=>M.clear.push))
   steps.push({t:'Parkbremse lösen. Der Schlepper schiebt dich zurück. Am Ende die Parkbremse wieder setzen.',c:'parking',k:'Taste P',ok:()=>M.phase!=='gate'&&M.phase!=='push',do:()=>{if(M.phase==='gate')P.parking=false;else if(M.push>=pushLen(M.plan)-.1)P.parking=true}})
   steps.push(...cold.slice(9,12),check('after'))
