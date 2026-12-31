@@ -11,9 +11,9 @@ export function buildSystems(P, A, env) {
   };
   let seen = new Set(), said = {}; let slow = 0, lastRa = 0, toCfg = 0, flareSaid = false, boot = {};
   S.memory = v => v ? ([slow,lastRa,toCfg,flareSaid,boot,seen,said] = v) : [slow,lastRa,toCfg,flareSaid,boot,seen,said];
-  const f = S.fail, call = (id, gap = 3) => { if (P.time - (said[id] ?? -99) < gap) return; said[id] = P.time; S.calls.push(id); if (S.calls.length > 6) S.calls.shift(); }; S.call = call;
+  const f = S.fail, call = (id, gap = 3) => { if (P.time - (said[id] ?? -99) < gap) return; said[id] = P.time; S.voice = { id, at: P.time }; S.calls.push(id); if (S.calls.length > 6) S.calls.shift(); }; S.call = call;
   S.reset = (cold = false) => {
-    Object.assign(S.sw, cold ? OFF : ON); S.apu = { n: 0, egt: 15, avail: false }; for (const k of Object.keys(f)) delete f[k]; S.ir = cold ? [0, 0, 0] : [1, 1, 1]; S.rat = 0; S.warn = []; S.active = null; S.master = { warn: false, caution: false }; S.cleared.clear(); seen.clear(); for (const k of Object.keys(said)) delete said[k]; S.calls.length = 0; S.tones = {}; S.tcas = null; S.brakeTemp = 80; S.squib = [2, 2]; S.fired = {}; S.birds = 0; S.evac = 0; S.cfgTest = null; P.iceE = [0, 0]; flareSaid = false; lastRa = 1e4; toCfg = 0; boot = {};
+    Object.assign(S.sw, cold ? OFF : ON); S.apu = { n: 0, egt: 15, avail: false }; for (const k of Object.keys(f)) delete f[k]; S.ir = cold ? [0, 0, 0] : [1, 1, 1]; S.rat = 0; S.warn = []; S.active = null; S.master = { warn: false, caution: false }; S.cleared.clear(); seen.clear(); for (const k of Object.keys(said)) delete said[k]; S.calls.length = 0; S.voice = null; S.tones = {}; S.tcas = null; S.brakeTemp = 80; S.squib = [2, 2]; S.fired = {}; S.birds = 0; S.evac = 0; S.cfgTest = null; P.iceE = [0, 0]; flareSaid = false; lastRa = 1e4; toCfg = 0; boot = {};
     S.hyd = cold ? { g: 0, y: 0, b: 0 } : { g: 3000, y: 3000, b: 3000 }; for (let i = 0; i < 2; i++) { const e = P.eng[i]; e.starting = null; if (cold) Object.assign(e, { on: false, n1: 0, n2: 0, egt: 15, ff: 0 }); } P.hydraulics = cold ? 0 : 1; P.ice = 0; if (!cold) boot = Object.fromEntries(['pfd1', 'nd1', 'ewd', 'sd', 'pfd2', 'nd2', 'fcu', 'mcdu'].map((k) => [k, 1e3])); S.update(0.01);
   };
 

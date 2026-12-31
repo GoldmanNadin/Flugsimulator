@@ -2,7 +2,21 @@
 
 **Ziel:** ein Airbus A320neo aus Pilotensicht, so realitätsnah wie möglich, auch für Leute ohne Vorwissen. Alles bleibt eine einzige HTML-Datei, die ohne Internet läuft.
 
-**Stand:** Das Spiel läuft. 6 Lektionen, 13 Szenarien und ganze Flüge von Parkposition zu Parkposition zwischen acht Flughäfen sind spielbar. Alle Punkte dieser Liste sind erledigt. Aktueller Branch: `claude/busy-faraday-gkjpbs`.
+**Stand:** Das Spiel läuft. 6 Lektionen, 13 Szenarien und ganze Flüge von Parkposition zu Parkposition zwischen acht Flughäfen sind spielbar. Offen sind nur die Punkte unter „Als Nächstes“. Aktueller Branch: `claude/busy-faraday-gkjpbs`.
+
+## Als Nächstes
+
+- [x] Beschriftungen im Cockpit sitzen in oder sauber über den Knöpfen
+- [x] Leiste, Karten und Tasten passen auch auf kleine Fenster und Handys
+- [x] Nase und Neigung bleiben nach dem Loslassen stehen, dazu „Leichte“ Steuerung
+- [x] Ablesehilfe mit Wert, Ziel, Taste, Lupe und Ring an der genauen Stelle
+- [x] Warnungen gross und auf Deutsch, mit Schritten und Weg zum Schalter
+- [ ] Flug speichern und später weiterfliegen
+- [ ] Leben am Flughafen: Fluggastbrücke, Tankwagen, Gepäckwagen, Einsteigen
+- [ ] Durchsagen und Geräusche in der Kabine
+- [ ] Enteisen vor dem Start bei Schnee
+- [x] Wegpunkt-Namen auf der Karte ohne Überlappung
+- [ ] Die 14 Schalter ohne Funktion anschliessen
 
 ## Erledigt
 

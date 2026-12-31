@@ -121,10 +121,15 @@ export function buildPlane(env) { // env: ground(x,z) → m, wind(dt,…) → [x
     const phiMax = (P.law === 'normal' ? 67 : 80) * RAD, bank = e.roll;
     if (auto && auto.roll != null) pc = clamp((clamp(auto.roll * RAD, -0.56, 0.56) - bank) * 1.1, -0.14, 0.14);
     else {
+      const easy = P.easy && P.law === 'normal' && !main;
       pc = st.x * 15 * RAD * (0.35 + 0.65 * abs(st.x));
+      if (easy) { // Leichte Steuerung: gleichmässig neigen, höchstens 30 Grad, beim Loslassen steht die Neigung
+        if (st.x) { pc = st.x * 12 * RAD; if (sign(pc) === sign(bank)) pc = Math.min(abs(pc), Math.max(0, 30 * RAD - abs(bank)) * 1.5) * sign(pc); P.bankRef = null; }
+        else { P.bankRef ??= abs(bank + p * 0.35) < 4 * RAD ? 0 : bank + p * 0.35; pc = clamp((P.bankRef - bank) * 1.3, -0.15, 0.15); }
+      }
       if (P.law === 'normal' && abs(bank) > 33 * RAD && sign(bank) !== -sign(pc)) { const free = 33 * RAD + abs(st.x) * 34 * RAD; pc = Math.min(abs(pc), (free - abs(bank)) * 1.4) * sign(bank); }
       if (abs(bank) > phiMax) pc = -sign(bank) * 0.12;
-      if (abs(st.x) < 0.02 && abs(bank) < 1.2 * RAD) pc = -bank * 0.8; // kleine Restneigung rollt sich aus
+      if (!easy && abs(st.x) < 0.02 && abs(bank) < 1.2 * RAD) pc = -bank * 0.8; // kleine Restneigung rollt sich aus
     }
     const g = atan2(P.vel[1], Math.max(20, hypot(P.vel[0], P.vel[2]))), Vk = Math.max(V, 45), turn = (G / Vk) * (1 / Math.max(0.55, cos(clamp(bank, -0.58, 0.58))) - cos(e.pitch) * cos(bank));
     if (main && !(P.air && agl > 2)) { hold = null; qc = st.y * 6 * RAD * (0.4 + 0.6 * abs(st.y)) - (st.y ? 0 : 0.02 + Math.max(0, e.pitch) * 0.35); if (auto?.derot) qc = -0.03; }
@@ -136,8 +141,11 @@ export function buildPlane(env) { // env: ground(x,z) → m, wind(dt,…) → [x
       if (ra < 50 && P.air && P.gear > 0.9) { // Abfangmodus: Nase will langsam sinken, der Pilot zieht
         if (flareRef == null) { flareRef = e.pitch; flareT = 0; } flareT += dt; const base = flareRef - Math.min(2 * RAD, flareT * 0.25 * RAD); qc = clamp((base + st.y * 9 * RAD - e.pitch) * 0.9, -0.05, 0.07);
       } else {
-        flareRef = null; if (abs(st.y) > 0.02) { hold = null; sinkRef = 0; } else { sinkRef += dt; if (hold == null && sinkRef > 0.55) hold = g; }
-        qc = (G / Vk) * nz + turn + (hold != null ? clamp((hold - g) * 0.55, -0.03, 0.03) : 0);
+        // Losgelassen: Die Nase bleibt, wo sie ist. Anstellwinkel, den der Flügel bei dieser Fahrt braucht (a1), trennt Nase und Flugweg.
+        const a1 = a - (cl - P.mass() * G * cos(g) / (qS * Math.max(0.55, cos(bank)))) / Math.max(2, (lift(a + 0.01, P.flap, m) - lift(a - 0.01, P.flap, m)) / 0.02);
+        P.vsGo = sin(e.pitch - a1) * V / FT * 60; // dorthin läuft der Steigzeiger, wenn man jetzt loslässt
+        flareRef = null; if (abs(st.y) > (P.easy ? 0 : 0.02)) { hold = null; sinkRef = 0; } else { sinkRef += dt; if (hold == null && sinkRef > (P.easy ? 0 : 0.3)) hold = e.pitch + r2 * 0.3 - a1; }
+        qc = hold != null ? clamp((hold + a1 - e.pitch) * 1.2 + (hold - g) * 0.15, -0.06, 0.06) + turn : P.easy ? st.y * 5 * RAD + turn : (G / Vk) * nz + turn;
       }
       const top = (P.flapLever === 4 ? 25 : 30) * RAD, bottom = -15 * RAD; if (P.law === 'normal') qc = clamp(qc, (bottom - e.pitch) * 0.9, (top - e.pitch) * 0.9);
     }

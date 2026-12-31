@@ -45,7 +45,7 @@ for(const task of [...LESSONS,...SCENES]){
   }
   if(id==='s13'||id==='l5'){if(q?.do&&g.elapsed<.04)q.do(g);return}
   if(id==='l2'){
-   if(s===1||s===5)P.stick.y=limit(((s===1?6:20)-P.pitch)*.2)
+   if(s===1||s===5)P.stick.y=limit(((s===1?10:20)-P.pitch)*.2)
    else if(s>1)gamma(0)
    if(s===3)roll(-25)
    if(s===4)roll(limit(diff(180,A.magHdg())*1.6,26))

@@ -114,9 +114,10 @@ function screens(F,P,A,S,D){
   const corners=points.map((p,i)=>p.map((v,j)=>v+(points[[1,0,3,2][i]][j]-v)*(1-sx)/2+(points[3-i][j]-v)*(1-sy)/2))
   const mesh=surface(page,corners,tex)
   shows.push({page,id,name,mesh})
-  page.items.push({id,screen:true,x:(a[0]+points[2][0])/2,y:(a[1]+points[2][1])/2,w:W,h:H})
+  page.items.push({id,screen:true,corners,x:(a[0]+points[2][0])/2,y:(a[1]+points[2][1])/2,w:W,h:H})
  }
  for(const page of Object.values(F.pages))for(const [id,points] of Object.entries(page.spec.bildschirme||{}))F.addDisplay(page,id,points)
+ F.source=id=>aux[id]||D.canvas[id] // Bild eines Bildschirms für die Lupe
  F.dispose=()=>{for(const {page,mesh} of shows){page.group.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}for(const tex of Object.values(textures))tex.dispose();for(const p of Object.values(F.pages))p.items=[];F.layer?.remove()}
  const two=v=>String(Math.floor(v)%60).padStart(2,'0')
  function paint(id){
@@ -168,9 +169,6 @@ export function connect(F,P,A,S,D,C){
   const k=-p.f/vec.z
   return {x:p.cx+k*vec.x,y:p.cy-k*vec.y,k:k/1000}
  }
- for(const x of [78,378])F.addDisplay(F.pages.d,x===78?'mcdu':'mcdu2',[[-47,-43],[47,-43],[47,43],[-47,43]].map(([u,v])=>{
-  const q=place({zone:'mc',x:x+u,y:52+v});return [q.x,q.y]
- }))
  for(const c of K.ctl.values()){
   const page=F.pages[c.zone==='mc'?'d':c.zone],box=page.spec.bedienteile?.[c.id]
   if(box){
@@ -192,10 +190,28 @@ export function connect(F,P,A,S,D,C){
   return F.current.items.filter(c=>Math.abs(x-c.x)<c.w*.54&&Math.abs(y-c.y)<c.h*.54).sort((a,b)=>a.w*a.h-b.w*b.h)[0]
  }
  const colors={w:'#fff4da',g:'#56ff9b',r:'#ff4d35',b:'#71eaff',a:'#ffb048'}
+ const widths=new Map()
+ // Breite eines Textes bei Schriftgrösse 1, damit jede Aufschrift in ihren Knopf passt.
+ const wide=t=>{let w=widths.get(t);if(w==null){g.font='600 100px Arial';widths.set(t,w=g.measureText(t).width/100)}return w}
  const ink=(t,x,y,size,color=colors.a,align='center')=>{
   if(!t)return
+  if(F.rects){const w=wide(t)*size,m=g.getTransform();F.rects.push({t,x:x-(align==='left'?0:align==='right'?w:w/2),y:y-size*.36,w,h:size*.72,m})}
   g.fillStyle=g.shadowColor=color;g.shadowBlur=2;g.font='600 '+size+'px Arial';g.textAlign=align;g.textBaseline='middle'
   g.fillText(t,x,y);g.shadowBlur=0
+ }
+ // Name eines Bedienteils: auf der Taste selbst oder darüber auf der Tafel, nie über den Rand.
+ function name(c,items){
+  if(c.lines)return c.lines
+  const {w,h}=c
+  let lines=c.label.split('\n'),size,max=w*.8
+  if(c.over){
+   size=h*.2;max=w*2.1
+   for(const o of items)if(o!==c&&o.over&&o.label&&Math.abs(o.y-c.y)<h*.6)max=Math.min(max,Math.abs(o.x-c.x)-h*.09)
+  }else size=c.st?Math.min(h*.42,10):Math.min(h*.42,w*.42)
+  if(lines.length===1&&wide(c.label)*size>max&&/ /.test(c.label)){const k=c.label.lastIndexOf(' ');lines=[c.label.slice(0,k),c.label.slice(k+1)]}
+  if(!c.over&&lines.length>1)size=Math.min(size,h*.25)
+  size=Math.min(size,...lines.map(t=>max/wide(t)))
+  return c.lines=lines.map((t,i)=>[t,c.over?-h/2-size*(lines.length-i-.5)*1.08-h*.05:(i-(lines.length-1)/2)*size*1.1+(c.st&&h>30?h*.1:0),size])
  }
  const moves={rad:()=>[0,P.gearLever?0:-95],schub:()=>[0,-P.lever[0]*(P.lever[0]<0?100:440)],klappe:()=>[0,90*P.flapLever],bremse:()=>[0,365*P.brakeLever]}
  F.overlay=()=>{
@@ -206,11 +222,6 @@ export function connect(F,P,A,S,D,C){
   function at(x,y){
    const a=F.screen(x,y),b=F.screen(x+1,y),c=F.screen(x,y+1),u=ctx.width/2,v=ctx.height/2
    g.setTransform((b.x-a.x)*u,(a.y-b.y)*v,(c.x-a.x)*u,(a.y-c.y)*v,(a.x+1)*u,(1-a.y)*v)
-  }
-  for(const l of K.labels)if((l.zone==='mc'?'d':l.zone)===n&&l.t){
-   const a=F.screen(l.x,l.y);if(Math.abs(a.x)>1.1||Math.abs(a.y)>1.1)continue
-   at(l.x,l.y);const t=typeof l.t==='function'?l.t():l.t
-   t.split('\n').forEach((s,i)=>ink(s,0,i*l.size*l.k,l.size*l.k,colors.a,l.align))
   }
   for(const c of items){
    if(c.screen)continue
@@ -227,14 +238,20 @@ export function connect(F,P,A,S,D,C){
     g.drawImage(img,(x-b/2)*k,(y-h/2)*k,b*k,h*k,-b/2,-h/2,b,h);g.restore()
    }
    if(c.used!=null&&P.time-c.used<.25&&P.time>=c.used){g.fillStyle='#ffbc5344';g.fillRect(-b/2,-h/2,b,h)}
-   if(S.elec.dc||/^bat|ext/.test(id))c.st?.()?.forEach((v,i)=>{if(v&&!(n==="a"&&v[1]==="w"))ink(v[0],0,(i-.5)*h*.4,Math.min(h*.39,b*1.4/v[0].length),colors[v[1]])})
-   if(id==='splArm'&&P.spoilArmed)ink('ARMED',0,0,12,colors.g)
+   if(c.label&&n!=='a')for(const [t,v,size] of name(c,items))ink(t,0,v,size)
+   if(S.elec.dc||/^bat|ext/.test(id))c.st?.()?.forEach((v,i)=>{if(v&&!(n==="a"&&v[1]==="w"))ink(v[0],0,v[0]==='▬▬▬'?-h*.24:c.over||n==='a'||id.startsWith('fire')?(i-.5)*h*.36:-h*.3,Math.min(h*.28,b*.7/wide(v[0])),colors[v[1]])})
+   if(id==='splArm'&&P.spoilArmed)ink('ARMED',0,0,Math.min(12,b*.6/wide('ARMED')),colors.g)
+  }
+  for(const l of K.labels)if((l.zone==='mc'?'d':l.zone)===n&&l.t){
+   const a=F.screen(l.x,l.y);if(Math.abs(a.x)>1.1||Math.abs(a.y)>1.1)continue
+   at(l.x,l.y);const t=typeof l.t==='function'?l.t():l.t
+   t.split('\n').forEach((s,i)=>ink(s,0,i*l.size*l.k,l.size*l.k,colors.a,l.align))
   }
   if(S.elec.dc)for(const [x,y,u,v] of Object.values(spec.lampen||{})){
    at((x+u)/2,(y+v)/2);if(P.gear>.99)ink('▼',0,0,29,colors.g);else if(P.gear>0)ink('UNLK',0,0,15,colors.r)
   }
   for(const [key,[x,y,b,h]] of Object.entries(spec.hebel||{})){
-   const id=key.split('.')[0],[dx,dy]=moves[id]()
+   const id=key.split('.')[0],[dx,dy]=moves[id]().map(v=>v*(spec.hebelMass||1))
    at(x+dx+b/2,y+dy+h/2);g.save();g.filter=F.filter||'none';g.drawImage(F.images[id],-b/2,-h/2,b,h);g.restore()
   }
  }
