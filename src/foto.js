@@ -154,6 +154,7 @@ function screens(F,P,A,S,D){
 }
 
 import {controls} from './cockpit.js'
+import {buildSwitches} from './schalter.js'
 export function connect(F,P,A,S,D,C){
  const K=controls(P,A,S,D,C),ctx=document.createElement('canvas')
  ctx.style.cssText='position:fixed;inset:0;pointer-events:none;width:100%;height:100%'
@@ -221,6 +222,7 @@ export function connect(F,P,A,S,D,C){
   const [x,y]=F.local(pos)
   return F.current.items.filter(c=>Math.abs(x-c.x)<c.w*.54&&Math.abs(y-c.y)<c.h*.54).sort((a,b)=>a.w*a.h-b.w*b.h)[0]
  }
+ const moved=buildSwitches(id=>K.ctl.get(id),c=>{const p=F.pages[c.page];return {img:F.images[c.page],k:F.images[c.page].width/p.w}})
  const colors={w:'#fff4da',g:'#56ff9b',r:'#ff4d35',b:'#71eaff',a:'#ffb048'}
  const widths=new Map()
  // Breite eines Textes bei Schriftgrösse 1, damit jede Aufschrift in ihren Knopf passt.
@@ -257,11 +259,17 @@ export function connect(F,P,A,S,D,C){
   }
   if(n==='a')table(at)
   for(const c of items){
-   if(c.screen||c.k)continue
+   if(c.screen||c.k&&!(c.angle||c.flip||c.used!=null))continue
    const {x,y,w:b,h,id}=c
    const center=F.screen(x,y);if(Math.abs(center.x)>1.4||Math.abs(center.y)>1.4)continue
    at(x,y)
    const r=Math.min(b,h)/2
+   if(c.k){ // Schalter auf Konsole und Decke: das passende Bild zur Stellung, kurz aufleuchten beim Anklicken
+    const s=c.zone==='a'?null:moved(c)
+    if(s){g.filter=F.filter||'none';g.drawImage(s.cv,-s.R,-s.R);g.filter='none'}
+    if(c.used!=null&&P.time-c.used<.25&&P.time>=c.used){g.fillStyle='#ffbc5344';g.fillRect(-b/2,-h/2,b,h)}
+    continue
+   }
    if(c.angle||c.flip?.()||id==='stick'&&(P.stick.x||P.stick.y)){
     g.save();g.filter=F.filter||'none';g.beginPath();g.ellipse(0,0,b*.5,h*.5,0,0,7);g.clip()
     if(c.angle)g.rotate(-c.angle())
