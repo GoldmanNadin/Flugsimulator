@@ -2,7 +2,7 @@
 import {FT,NM,KT,RAD,clamp,diff} from './math.js'
 import {ahead,bearing,dist,magnetic} from './geo.js'
 import {PREFER,TOWER,buildRoute,ends,local,runway} from './nav.js'
-import {at,locate,names,nextTurn,onRunway,pickStand,pushLen,pushPlan,pushPose,stands,steerAlong,surface,taxiIn,taxiOut} from './boden.js'
+import {at,locate,names,nextTurn,onRunway,pickStand,pushFree,pushLen,pushPlan,pushPose,stands,steerAlong,surface,taxiIn,taxiOut} from './boden.js'
 import {bestRunway,fuelPlan,takeoff,weights} from './beladung.js'
 import {buildTraffic} from './verkehr.js'
 import {CHECKS,complete,run,status} from './checks.js'
@@ -24,7 +24,8 @@ export function buildFlight(g){
  const load=f.load||{pax:150,cargo:1500,fuel:6500},sheet={...weights(load),given:load,plan:null}
  const M=g.M={phase:f.start==='runway'?'line':'gate',seed:f.seed||7,stand:null,inStand:null,route:null,s:0,push:null,clear:{},hits:[],chk:{},rad:{log:[],pending:null,station:null,n:0},auto:false,left:false,vacated:false,phaseAt:0}
  if(f.start!=='runway'){M.stand=(f.stand&&stands(home).find(s=>s.name===f.stand))||pickStand(home,f.seed||0);if(!M.stand)M.phase='line'}
- if(M.stand){M.route=taxiOut(home,M.stand,g.from);if(!M.route){M.stand=null;M.phase='line'}}
+ if(M.stand){M.route=taxiOut(home,M.stand,g.from);for(let i=1;i<12&&!(M.route&&pushFree(home,M.stand,M.route));i++){const s=pickStand(home,(f.seed||0)+i),r=taxiOut(home,s,g.from);if(r&&(!M.route||pushFree(home,s,r))){M.stand=s;M.route=r}} // Schleppweg frei von Gebäuden
+ if(!M.route){M.stand=null;M.phase='line'}}
  if(M.stand){M.plan=pushPlan(M.stand,M.route);M.turn=newTurn()}
  env.soft=surface(airports)
  const altn=()=>[...airports].filter(a=>a.id!==g.to?.ap).sort((a,b)=>dist(a.x,a.z,g.to.x,g.to.z)-dist(b.x,b.z,g.to.x,g.to.z))[0]

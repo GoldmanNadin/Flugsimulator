@@ -1,5 +1,5 @@
 // Am Boden: Rollwegenetz aus den echten Rollwegen, Parkpositionen, Wegsuche, Zurückschieben und Rollhilfe.
-import {dock} from './abfertigung.js'
+import {dock,inside,world} from './abfertigung.js'
 import {bearing,dist,ahead} from './geo.js'
 import {RAD,KT,clamp,diff,deg360} from './math.js'
 
@@ -70,21 +70,50 @@ export function path(net,start,goal){ // kürzester Weg mit Richtung. start, goa
  if(!end)return null
  const list=[];for(let o=end;o;o=o.prev)list.unshift({p:nodes[o.n].p,name:o.name||'',rwy:o.rwy});return list
 }
+// ---- Platz für das ganze Flugzeug ----
+const BODY=(()=>{const o=[];for(let z=-16;z<=22;z+=3.8)o.push([0,z],[2.4,z],[-2.4,z]);for(let x=-18.6;x<=18.7;x+=3.1)o.push([x,-2+Math.abs(x)*.35],[x,4+Math.abs(x)*.25]);for(let x=-6;x<=6;x+=3)o.push([x,20]);return o})()
+export const body=p=>BODY.map(([x,z])=>world(p,x,z)) // Umriss: Rumpf, Flügel und Leitwerk
+const boxes=new Map()
+export function inHall(ap,x,z){ // liegt der Punkt in einem Terminal?
+ if(!boxes.has(ap.id))boxes.set(ap.id,ap.terminals.filter(([p])=>p.length>3).map(([p])=>{const X=p.map(v=>v[0]),Z=p.map(v=>v[1]);return [p,Math.min(...X),Math.max(...X),Math.min(...Z),Math.max(...Z)]}))
+ return boxes.get(ap.id).some(([p,a,b,c,d])=>x>a&&x<b&&z>c&&z<d&&inside([x,z],p))
+}
+export const fits=(ap,p)=>!body(p).some(q=>inHall(ap,...q))
+export function face(ap,x,z,an){ // Richtung, in der ein Flugzeug mit der Nase am Punkt frei steht. null: hier passt keines hin
+ let near=Infinity,h=null,wall=null,nw=Infinity
+ for(const [poly] of ap.terminals)poly.forEach((p,i)=>{
+  const d=dist(x,z,...p);if(d<near){near=d;h=bearing(x,z,...p)}
+  if(i){const s=seg(x,z,poly[i-1],p);if(s.d<nw&&s.d>.5){nw=s.d;wall=bearing(x,z,s.x,s.z)}}
+ })
+ if(an!=null)h=deg360(90+an/RAD)
+ for(const a of an!=null?[h]:[h,wall,wall+20,wall-20,wall+40,wall-40])if(h!=null){const [px,pz]=ahead(x,z,a,-11);if(fits(ap,{x:px,z:pz,h:a}))return {h:deg360(a),near}}
+ return null
+}
+export function pushFree(ap,s,route){const p=pushPlan(s,route);for(let u=0;u<pushLen(p);u+=5)if(!fits(ap,pushPose(s,p,u)))return false;return true}
 // ---- Parkpositionen ----
 export function stands(ap){ // brauchbare Positionen für den A320: Nase am Punkt, Richtung bekannt, Anschluss an einen Rollweg
  const net=network(ap);if(net.stands)return net.stands
  const out=[]
  for(const [x,z,name,an] of ap.stands){
-  let h,near=Infinity
-  for(const [poly] of ap.terminals)for(const p of poly){const d=dist(x,z,...p);if(d<near){near=d;if(an==null)h=bearing(x,z,...p)}}
-  if(an!=null)h=deg360(90+an/RAD)
-  if(h==null||out.some(o=>dist(o.nose[0],o.nose[1],x,z)<30))continue
+  const f=face(ap,x,z,an);if(!f)continue
+  const {h,near}=f
+  if(out.some(o=>dist(o.nose[0],o.nose[1],x,z)<30))continue
   const nose=[x,z],pos=ahead(x,z,h,-11),tail=ahead(x,z,h,-38)
   const c=closest(net,...ahead(x,z,h,-60),q=>{const b=Math.abs(diff(bearing(...pos,q.x,q.z),h+180));return b<75&&dist(...pos,q.x,q.z)>24})
   if(!c||dist(...pos,c.x,c.z)>230)continue
   out.push({name:name||'P'+(out.length+1),nose,pos,h,tail,near,join:c})
  }
  return net.stands=out
+}
+export function noHouse(ap){ // Hier darf kein Haus aus der Karte stehen: in Terminals, auf Parkplätzen und dahinter, wo zurückgeschoben wird
+ const near=new Map()
+ for(const s of stands(ap))for(const u of [0,15,30,45]){const [x,z]=ahead(...s.pos,s.h,-u);for(const p of body({x,z,h:s.h})){const k=Math.floor(p[0]/100)+','+Math.floor(p[1]/100);if(!near.has(k))near.set(k,[]);near.get(k).push(p)}}
+ return (x,z,a,b,an)=>{ // Mitte, halbe Länge, halbe Breite, Drehung
+  if(inHall(ap,x,z))return true
+  const c=Math.cos(an),s=Math.sin(an),i=Math.floor(x/100),j=Math.floor(z/100)
+  for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)for(const p of near.get((i+u)+','+(j+v))||[]){const dx=p[0]-x,dz=p[1]-z;if(Math.abs(dx*c+dz*s)<a+3&&Math.abs(dz*c-dx*s)<b+3)return true}
+  return false
+ }
 }
 export function pickStand(ap,seed=0,toward){
  const l=stands(ap).map(s=>({s,c:(s.near<90?0:200)+(dock(ap,{x:s.pos[0],z:s.pos[1],h:s.h})?0:250)+dist(...s.pos,s.join.x,s.join.z)+(toward?dist(...s.pos,...toward)*.02:0)})).sort((a,b)=>a.c-b.c).slice(0,12)

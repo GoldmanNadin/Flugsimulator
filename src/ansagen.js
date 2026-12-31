@@ -1,3 +1,4 @@
+import {pilot,TAKE} from './wer.js'
 import {buildSound} from './ton.js'
 import {LINES,stepLines} from './schule.js'
 import {fill,voices} from './durchsagen.js'
@@ -66,6 +67,9 @@ export function audio(cfg){
   const announce=(kind,role,t)=>{if(!t)return;g.call={at:P.time,t};say(kind,role,t)}
   if(last!==g.step){last=g.step;say('lehrer','lehrer',instructions.get(task.id+'-'+last)||g.current()?.t)}
   if(C.said&&g.flags.said!==C.said.at){g.flags.said=C.said.at;announce('sagt','kopilot',C.said.t)}
+  // Linienflug und freier Flug: gesprochener Hinweis zum Übernehmen, in den Übungen sagt es der Schritt selbst
+  if((g.M||task.free)&&A.ap&&P.air&&!g.flags.take&&P.ra<=TAKE&&pilot(g).now){g.flags.take=1;say('lehrer','lehrer','Jetzt du! Autopilot aus und ruhig weiter auf die Bahn zu.')}
+  if(P.ra>1500)g.flags.take=0
   const v=P.speeds()
   if(!P.touch&&P.onGround)for(const [key,kt] of [['hundert',100],['v1',v.v1],['rot',v.vr]]){
    if(P.ias>=kt&&!g.flags[key]){g.flags[key]=true;announce('ruf','kopilot',LINES.kopilot[key])}

@@ -19,6 +19,12 @@ Beginnst du auf der Parkposition, siehst du die ganze Abfertigung: Einsteigen, G
 
 Die Gebäude und Parkpositionen stammen aus der echten Karte. Wo genau die Brücken stehen, berechnet das Spiel selbst. Es zeigt also nicht jede echte Brücke. Du fliegst für die private Schweizer Fluglinie „Appenzell Air“ in Blau und Weiss, mit dem Schweizer Kreuz auf dem Heck. Unter **Einstellungen** kannst du auch Rot und Grün wählen. Im Funk heisst du „Appenzell drei zwo null“.
 
+## Wer fliegt gerade?
+
+Oben in der Anleitung steht immer, wer steuert. **Orange** heisst: Du steuerst. **Blau** heisst: Der Autopilot fliegt, Hände weg vom Stick. Darunter steht, wann das wechselt, mit laufender Zahl. Blinkt das Feld gelb, bist du jetzt dran. Vor der Landung schaltest du den Autopilot bei 500 Fuss über dem Boden aus. Nur bei dichtem Nebel auf Bahnen mit Blindlandung landet er selbst.
+
+Du kannst jeden Knopf drücken, auch wenn du ihn nicht brauchst. Unten steht dann kurz, was er tut. Nur in der ersten Übung bleibt das Fahrwerk am Boden gesperrt.
+
 ## Mit Lotsen und Kabine sprechen
 
 - **Lotsen rufen** (Taste N) geht immer, auch in Übungsstunden. Frage nach Wetter, Bahn, Verkehr, einem direkten Weg oder einem anderen Flughafen. Du kannst auch einen kranken Fluggast oder einen Notfall melden. Die Lotsen rufen dich in Linienflügen auch von selbst.
